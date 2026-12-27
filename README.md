@@ -1,10 +1,24 @@
 # Contort — Multiband Distortion
 
-Moteur stéréo C++20 sous [AGPL-3.0-only](LICENSE), autonome et testable hors hôte. Les quatre moteurs, les trois bandes LR4, le suréchantillonnage, le mélange parallèle et le ducking fonctionnent en local. L’intégration JUCE et l’éditeur Studio relèvent des prochains lots.
+Moteur stéréo C++20 sous [AGPL-3.0-only](LICENSE), autonome et testable hors hôte. Le plugin se construit en VST3, AUv2 et CLAP, avec l’éditeur Studio. La validation en station de travail reste à faire. Reprise du développement : [HANDOFF](docs/HANDOFF.md).
 
-## Construire et vérifier
+## Plugin
 
-CMake ≥ 3.24, Ninja et compilateur C++20. Catch2 est inclus. Depuis la racine, sans téléchargement ni dépendance envers Confine, exécuter les commandes suivantes.
+Sous-modules requis (JUCE, clap-juce-extensions).
+
+```sh
+git submodule update --init --recursive
+cmake --preset macos-release
+cmake --build --preset macos-release
+ctest --preset macos-release
+scripts/validate-macos.sh
+```
+
+Sur macOS la compilation installe les trois formats dans `~/Library/Audio/Plug-Ins/` avec une signature locale. `-DCONTORT_INSTALL_PLUGINS=OFF` l’évite. Presets `linux-release` et `windows-release` pour les autres systèmes, jamais exécutés à ce jour. [Recette manuelle](docs/RECETTE.md).
+
+## Construire et vérifier le moteur seul
+
+CMake ≥ 3.24, Ninja et compilateur C++20. Catch2 est inclus. Sans les sous-modules, seuls le moteur, les outils et leurs tests sont construits, sans dépendance envers Confine.
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release

@@ -48,7 +48,7 @@ public:
         bypass_.set(p.globalBypass,steps);
         full_.set(bounded(p.duckTargetFull,0,1),steps);
         const bool all=!p.solo[0] && !p.solo[1] && !p.solo[2];
-        for(int i=0;i<3;++i) {
+        for(std::size_t i=0;i<3;++i) {
             amount_[i].set(bounded(p.bandMix[i],0,1,1),steps);
             enabled_[i].set(!p.bandBypass[i],steps);
             heard_[i].set(all || p.solo[i],steps);
@@ -66,13 +66,13 @@ public:
         const double other=std::lerp(1.,duck,full_.tick());
         reduction_=bypass==1 || duck==1 ? 0 : -20*std::log10(std::lerp(duck,1.,bypass));
         Stereo sum{};
-        for(int i=0;i<3;++i) {
+        for(std::size_t i=0;i<3;++i) {
             const double mix=global*amount_[i].tick()*enabled_[i].tick();
             const double scale=heard_[i].tick()*(i==0?duck:other);
-            for(int ch=0;ch<2;++ch)
+            for(std::size_t ch=0;ch<2;++ch)
                 sum[ch]+=scale*std::lerp(dry[i][ch],wet[i][ch],mix);
         }
-        for(int ch=0;ch<2;++ch) sum[ch]=std::lerp(gain*sum[ch],raw[ch],bypass);
+        for(std::size_t ch=0;ch<2;++ch) sum[ch]=std::lerp(gain*sum[ch],raw[ch],bypass);
         return sum;
     }
     double reductionDb() const noexcept { return reduction_; }

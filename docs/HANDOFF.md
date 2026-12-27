@@ -1,0 +1,111 @@
+# Contort : reprise du développement
+
+Rédigé le 27 décembre 2026 par Claude Code, à l’intention de Codex.
+
+## Où reprendre
+
+**Prochaine tâche : recette en hôte réel** ([RECETTE](RECETTE.md)) dans Ableton Live et Reaper, puis corriger ce qu’elle révèle. Elle demande le propriétaire. Sans lui : profiler R9 (voir plus bas) et faire tourner la CI distante, après accord pour publier le dépôt. Ne pas commencer C09 avant que l’hôte et l’interface soient stables.
+
+## Git
+
+Le dossier n’était pas un dépôt. `git init` a été fait. `main` contient le travail de Codex tel que reçu (`f6b81af`). Le travail de cette session est sur la branche `c07-host`. Aucun dépôt distant, rien n’a été publié. Confine n’a pas été modifié.
+
+## État des lots
+
+| Lot | État |
+|---|---|
+| C01 | Local validé. CI distante jamais exécutée. |
+| C02, C03 | Faits, tests relancés. |
+| C04 | Fait. **R9 ouverte.** |
+| C05 | Fait. Écoute humaine R11 à faire. |
+| C06 | Fait. Bus sidechain des formats testé hors hôte, à vérifier en station. |
+| C07 | Fait et validé en local (tests, auval, pluginval, clap-validator). R10 en station à faire. |
+| C08 | Éditeur complet intégré, contrôlé sur captures. Interactions réelles à vérifier. |
+| C09 | Non commencé. |
+
+## Constat à la reprise
+
+Avant toute modification : compilation Release sans avertissement, 7/7 suites CTest, 49 cas et 129 914 assertions pour `contort-tests`. Les chiffres annoncés par Codex sont confirmés. Les 48 comparaisons de repliement n’ont pas été recomptées une à une, les tests de référence passent.
+
+## Travail de la session
+
+- Sous-modules JUCE et CLAP, plugin `plugin/`, éditeur `ui/`, tests `tests/plugin/`, `tests/check_spdx.cmake`.
+- `engine/ParamTable.h` : table unique des 39 paramètres.
+- `engine/` modifié : `Post::reset()` et `Band::reset()`, `Engine::reset()` sans allocation, prises d’analyse (`afterInput`, `band`, `tapInput`, `tapOutput`), Auto Gain ignore les cases d’historique au-delà du compteur, indices en `std::size_t` pour `-Wconversion`. Aucun changement voulu du rendu.
+- `cmake/`, `CMakePresets.json`, `scripts/validate-macos.sh`, workflow CI réécrit, `THIRD_PARTY.md`, ADR, recette.
+
+Décisions et écarts : [ADR 0001](adr/0001-integration-hote.md) (hôte), [ADR 0002](adr/0002-editeur-studio.md) (éditeur). Dépendances et révisions : [THIRD_PARTY](../THIRD_PARTY.md). IBM Plex Sans (TTF) copiée de Confine.
+
+Identité : fabricant `Cnfp`, code `Cntr`, bundle et identifiant CLAP `org.confine.contort`. Les presets sont dans `~/Library/Audio/Presets/Confine Project/Contort`, extension `.contort`.
+
+## Construire et vérifier
+
+```sh
+git submodule update --init --recursive
+cmake --preset macos-release
+cmake --build --preset macos-release
+ctest --preset macos-release
+scripts/validate-macos.sh
+```
+
+La compilation installe et signe localement les trois formats.
+
+## Résultats
+
+macOS arm64 (Apple M4), Apple Clang 21, build universel Release, 27 décembre 2026, après la dernière modification du code.
+
+| Contrôle | Résultat |
+|---|---|
+| Compilation VST3, AUv2, CLAP | Réussie, aucun avertissement |
+| Architectures et signature | x86_64 + arm64, signature ad hoc vérifiée |
+| CTest | 9/9 |
+| `contort-tests` (moteur) | 49 cas, 129 914 assertions |
+| `contort-plugin-tests` | 19 cas, 9 435 assertions, plus la capture masquée |
+| `auval -v aufx Cntr Cnfp` | SUCCEEDED |
+| pluginval 5 et 10, VST3 et AU | 4/4 réussis |
+| clap-validator 0.4.1 | 44 tests : 32 réussis, 0 échec, 1 avertissement, 11 ignorés |
+
+Journaux des validateurs dans `build/validation/`. Aucune allocation ni verrou détecté dans `processBlock` et `reset` (opérateurs new/delete, plus interposition de malloc et des verrous sur macOS).
+
+## Binaires
+
+Dans `build/macos-release/plugin/Contort_artefacts/Release/` : `VST3/Contort.vst3`, `AU/Contort.component`, `CLAP/Contort.clap`. Copies installées dans `~/Library/Audio/Plug-Ins/{VST3,Components,CLAP}`. Signature ad hoc, pas de notarisation : distribution impossible en l’état.
+
+## R9 : charge du moteur
+
+Nouvelle campagne [engine-c07.csv](measurements/engine-c07.csv), même protocole `engine-full`, moteur de cette session, build natif arm64 hors hôte, charge moyenne de la machine entre 2 et 7. **R9 n’est pas satisfaite.**
+
+| | Codex (`engine-final.csv`) | Session (`engine-c07.csv`) |
+|---|---|---|
+| p99 sous objectif | 36/36 | 36/36 |
+| p99 maximal | 40,48 % | 40,18 % |
+| 48 kHz / 128 / ×4, p99 et max | 10,28 % / 11,32 % | 10,23 % / 11,51 % |
+| Dépassements muraux | 112 (7 configurations) | 26 (2 configurations) |
+| dont pendant transition | 78 | 20 |
+| Dépassements CPU du thread | 2 | **5** |
+| Maximum CPU du thread | 110,34 % | 106,06 % |
+
+`tools/check_cpu.py` échoue sur deux cas : départ ×2 à 192 kHz, blocs de 32 (maximum mural 100,15 %) et de 128 (580,36 %). La baisse des dépassements muraux ne prouve aucun gain : les conditions de machine diffèrent. La hausse des dépassements CPU n’est pas expliquée non plus.
+
+Pistes d’optimisation, **non profilées**, à mesurer avant d’agir :
+
+1. Traiter les deux canaux en SIMD (2 × double) dans les demi-bandes FIR de 97 coefficients. Probablement le principal gisement, sans changer le calcul.
+2. Vérifier le coût de `Voice::prepare` au début d’une transition, exécuté dans le bloc audio.
+3. Pendant une transition, six chemins humides tournent. Examiner s’ils peuvent démarrer décalés d’une bande à l’autre.
+4. Mesurer sous planification audio réelle dans l’hôte : le banc hors hôte inclut les préemptions.
+
+Ne pas relâcher les seuils. Conserver les campagnes existantes et nommer les nouvelles à part.
+
+## Défauts et limites connus
+
+- L’automation est échantillonnée au début du bloc.
+- Latence : en réglage neutre le séparateur passe-tout étale l’impulsion, le pic tombe à 85 alors que l’arrivée est bien à 84. Le bypass restitue l’entrée à 84, bit pour bit.
+- Fréquences hors 44,1–192 kHz : filtres décalés.
+- Source Sidechain sans bus connecté : l’éditeur l’indique, sans repli sur le détecteur interne.
+- clap-validator signale qu’un état aléatoire est « chargé » : JUCE ne permet pas de retourner un échec. L’état reste inchangé (test). Confine a le même avertissement.
+- Chemins de presets Windows et Linux jamais compilés.
+- `SnapshotTests.cpp` est masqué (`[.]`) et ne compare rien : il produit des images à regarder.
+
+## Vérifications manuelles restantes
+
+Rien n’a été essayé dans Ableton Live ou Reaper. Pas non plus essayés : glisser à la souris (dont Shift), double-clic, ordre de tabulation, lecteur d’écran, dialogues de sauvegarde et de suppression de preset, écoute, Intel réel (le binaire x86_64 est construit, non exécuté). Voir [RECETTE](RECETTE.md).

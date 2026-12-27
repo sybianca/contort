@@ -2,7 +2,7 @@
 
 [Mesures et réserves](measurements/README.md) · [Critères R1 à R12](SPEC.md)
 
-## État après intégration du moteur
+## État au 27 décembre 2026
 
 | Lot | État observé |
 |---|---|
@@ -12,9 +12,11 @@
 | C04 | Conversion implémentée, retard mesuré à 84 trames et 24 comparaisons statiques conformes. La qualification temps réel reste ouverte à cause des dépassements R9. |
 | C05 | Moteurs dynamiques, Tone, DC, Auto Gain et transitions intégrés. Comparaisons R4 et tests R5/R7 moteur réussis. Les 20 extraits R11 sont préparés. |
 | C06 | Ducking intégré. R3/R6 réussis, sorties Low et Full à Mix 0 et 100 rendues avec déconnexion et reconnexion. |
-| C07 à C09 | Aucun travail d’intégration hôte lancé. Validation en station et identification humaine R11 à venir. |
+| C07 | Plugin VST3, AUv2, CLAP universel, 39 paramètres, état, presets, A/B, Link, undo. Tests et validateurs locaux réussis. R10 en station et CI distante à faire. |
+| C08 | Éditeur Studio intégré et contrôlé sur captures hors écran. Souris, clavier, lecteur d’écran, hôtes réels et R9 avec interface à vérifier. |
+| C09 | Non commencé. |
 
-La réserve R9 de C04 bloque la clôture formelle de la chaîne de jalons. Les développements C05 et C06 sur les filtres conformes aux mesures audio permettent de mesurer la charge réelle des transitions. Aucun seuil n’a été assoupli.
+La réserve R9 reste ouverte et bloque la clôture formelle de C04. C07 et C08 ont été autorisés malgré elle. Aucun seuil n’a été assoupli. Détail dans [HANDOFF](HANDOFF.md).
 
 ## Critères de sortie
 

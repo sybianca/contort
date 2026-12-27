@@ -18,7 +18,8 @@ class Band {
     };
     struct OutputControls { double tone,level; bool automatic; };
     double fs_{};
-    int warm_{}, fade_{}, elapsed_{}, active_{};
+    int warm_{}, fade_{}, elapsed_{};
+    std::size_t active_{};
     Choice current_{4,Type::Saturation}, destination_=current_, requested_=current_;
     std::array<Voice,2> voices_;
     Post post_;
@@ -26,20 +27,36 @@ class Band {
     HostDelay<OutputControls> controls_;
     Ramp drive_, character_, tone_, level_;
     bool automatic_{};
+    double tapIn_{}, tapOut_{};
 
 public:
     void prepare(double fs, const BandParams& p, int factor, double globalDrive, bool automatic) {
+        post_.prepare(fs);
         fs_=fs;
+        restart(p,factor,globalDrive,automatic);
+    }
+
+    // Same state as after prepare(), without allocating. Needs a prior prepare().
+    void reset(const BandParams& p, int factor, double globalDrive, bool automatic) noexcept {
+        post_.reset();
+        restart(p,factor,globalDrive,automatic);
+    }
+
+private:
+    void restart(const BandParams& p, int factor, double globalDrive, bool automatic) noexcept {
+        const double fs=fs_;
+        tapIn_={}; tapOut_={};
         warm_=std::max(int(kLatency),int(std::lround(.010*fs)));
         fade_=int(std::lround(.020*fs));
         active_=elapsed_=0;
         dry_.reset();
-        post_.prepare(fs);
         set(p,factor,globalDrive,automatic,true);
         current_=destination_=requested_;
         voices_[0].prepare(fs,current_.factor,current_.type);
         controls_.reset({tone_.value,level_.value,automatic_});
     }
+
+public:
 
     void set(const BandParams& p,int factor,double globalDrive,bool automatic,bool cold=false) noexcept {
         requested_={factor==2||factor==8?factor:4,p.type};
@@ -66,7 +83,7 @@ public:
             const auto future=next.process(x,drive,character);
             if(++elapsed_>warm_) {
                 const double amount=double(elapsed_-warm_)/fade_;
-                for(int ch=0;ch<2;++ch) wet[ch]=std::lerp(wet[ch],future[ch],amount);
+                for(std::size_t ch=0;ch<2;++ch) wet[ch]=std::lerp(wet[ch],future[ch],amount);
                 closed=closed && next.gateClosed();
                 if(elapsed_==warm_+fade_) {
                     active_=1-active_;
@@ -76,13 +93,19 @@ public:
             }
         }
         const auto ctl=controls_.push({tone_.tick(),level_.tick(),automatic_});
-        auto out=post_.process(wet,dry_.push(x),ctl.tone,ctl.automatic,closed);
+        const auto aligned=dry_.push(x);
+        const std::size_t loud=std::abs(aligned[1])>std::abs(aligned[0])?1:0;
+        tapIn_=aligned[loud]; tapOut_=wet[loud];
+        auto out=post_.process(wet,aligned,ctl.tone,ctl.automatic,closed);
         const double gain=linearGain(ctl.level);
         for(double& v:out) v=std::isfinite(v) && std::abs(v)>=1e-30 ? gain*v : 0.;
         return out;
     }
 
     Type type() const noexcept { return current_.type; }
+    // Last aligned cell input (before Drive) and shaper output (before DC) of the louder channel.
+    double tapInput() const noexcept { return tapIn_; }
+    double tapOutput() const noexcept { return tapOut_; }
     int factor() const noexcept { return current_.factor; }
     double correctionDb() const noexcept { return post_.correctionDb(); }
 };

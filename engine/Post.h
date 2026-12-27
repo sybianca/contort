@@ -26,6 +26,22 @@ public:
         setKWeighting();
     }
 
+    // Constant time and allocation free: the three seconds of power history are
+    // not cleared, entries beyond powerCount_ are ignored until overwritten.
+    void reset() noexcept {
+        for (auto& f : tone_) f.clearState();
+        for (auto& ch : dryK_) for (auto& f : ch) f.clearState();
+        for (auto& ch : wetK_) for (auto& f : ch) f.clearState();
+        dcX_ = {}; dcY_ = {};
+        powerIndex_ = powerCount_ = 0;
+        sumDry_ = sumWet_ = correctionDb_ = 0.0;
+        toneCurrent_ = 0.0;
+        autoGainMix_ = autoGainTarget_ = 0.0;
+        autoGainRampLeft_ = 0;
+        started_ = false;
+        prepared_ = true;
+    }
+
     Stereo process(Stereo wet, Stereo alignedDry, double tonePercent,
                    bool autoGain, bool gateClosed) noexcept {
         if (!prepared_) return {};
@@ -149,22 +165,6 @@ private:
         }
     }
 
-    void reset() noexcept {
-        for (auto& f : tone_) f.clearState();
-        for (auto& ch : dryK_) for (auto& f : ch) f.clearState();
-        for (auto& ch : wetK_) for (auto& f : ch) f.clearState();
-        dcX_ = {}; dcY_ = {};
-        std::fill(dryPower_.begin(), dryPower_.end(), 0.0);
-        std::fill(wetPower_.begin(), wetPower_.end(), 0.0);
-        powerIndex_ = powerCount_ = 0;
-        sumDry_ = sumWet_ = correctionDb_ = 0.0;
-        toneCurrent_ = 0.0;
-        autoGainMix_ = autoGainTarget_ = 0.0;
-        autoGainRampLeft_ = 0;
-        started_ = false;
-        prepared_ = true;
-    }
-
     void setTone(double tonePercent) noexcept {
         const auto coefficients = highShelf(sampleRate_, 1500.0, tonePercent * 0.12);
         for (auto& f : tone_) f.set(coefficients);
@@ -194,8 +194,9 @@ private:
         }
         dryEnergy = purge(dryEnergy);
         wetEnergy = purge(wetEnergy);
-        sumDry_ += dryEnergy - dryPower_[powerIndex_];
-        sumWet_ += wetEnergy - wetPower_[powerIndex_];
+        const bool full = powerCount_ >= windowSize_;
+        sumDry_ += dryEnergy - (full ? dryPower_[powerIndex_] : 0.0);
+        sumWet_ += wetEnergy - (full ? wetPower_[powerIndex_] : 0.0);
         dryPower_[powerIndex_] = dryEnergy;
         wetPower_[powerIndex_] = wetEnergy;
         powerIndex_ = (powerIndex_ + 1) % windowSize_;
