@@ -3,13 +3,12 @@
 #include "PluginProcessor.h"
 #include "../../tools/Wav.h"
 #include <catch_amalgamated.hpp>
-#include <cstdlib>
 
 TEST_CASE ("render the factory listening pairs", "[.factory-render]")
 {
-    const auto* root = std::getenv ("CONTORT_FACTORY_DIR");
-    REQUIRE (root != nullptr);
-    const auto folder = juce::File (juce::String::fromUTF8 (root));
+    const auto root = juce::SystemStats::getEnvironmentVariable ("CONTORT_FACTORY_DIR", {});
+    REQUIRE (root.isNotEmpty());
+    const auto folder = juce::File (root);
     int index = 2;
     for (const auto* name : { "voice", "drums", "bus", "mix" })
     {

@@ -6,15 +6,14 @@
 #include <catch_amalgamated.hpp>
 
 #include <cmath>
-#include <cstdlib>
 #include <random>
 
 TEST_CASE ("editor snapshots", "[.][snapshot]")
 {
-    const char* folder = std::getenv ("CONTORT_SNAPSHOT_DIR");
-    if (folder == nullptr)
+    const auto folder = juce::SystemStats::getEnvironmentVariable ("CONTORT_SNAPSHOT_DIR", {});
+    if (folder.isEmpty())
         SKIP ("CONTORT_SNAPSHOT_DIR is not set");
-    const juce::File out { juce::String (folder) };
+    const juce::File out { folder };
     REQUIRE (out.createDirectory().wasOk());
 
     ContortProcessor processor (out.getChildFile ("presets"));
