@@ -98,12 +98,15 @@ void ParameterSet::set (std::size_t i, double value)
     if (! g.open || g.abandoned || ! std::isfinite (value))
         return;
 
-    for (std::size_t band = 0; band < params::kBands; ++band)
-        if (g.member[band] && ! juce::exactlyEqual (get (g.index[band]), g.written[band]))
-        {
-            g.abandoned = true; // the host took a member back
-            return;
-        }
+    // A Link group ends when the host takes a member back. A lone control stays in the user's hand:
+    // a host echoing or reasserting its value must not freeze the drag.
+    if (std::count (g.member.begin(), g.member.end(), true) > 1)
+        for (std::size_t band = 0; band < params::kBands; ++band)
+            if (g.member[band] && ! juce::exactlyEqual (get (g.index[band]), g.written[band]))
+            {
+                g.abandoned = true;
+                return;
+            }
 
     const auto& info = params::kAll[i];
     value = params::sanitise (info, value);

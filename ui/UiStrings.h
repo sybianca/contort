@@ -52,7 +52,7 @@ inline constexpr auto kSidechainActive = "Sidechain active";
 inline constexpr auto kInternal = "Internal detector";
 inline constexpr auto kMixLocked = "Mix \xc2\xb7 Locked";
 inline constexpr auto kMixLockHelp = "Click to keep Global Mix when presets change";
-inline constexpr auto kHelp = "Drag knobs horizontally \xc2\xb7 Shift: fine \xc2\xb7 Double-click: reset \xc2\xb7 Click a value to type it";
+inline constexpr auto kHelp = "Drag knobs up or down \xc2\xb7 Shift: fine \xc2\xb7 Double-click: reset \xc2\xb7 Click a value to type it";
 
 // Contextual help, one sentence per band control (in BandField order) then per common parameter (in
 // params::Index order).

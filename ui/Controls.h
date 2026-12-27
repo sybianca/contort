@@ -26,7 +26,7 @@ protected:
     const std::size_t index;
 };
 
-// Name, dial and editable value. Horizontal drag; Shift: fine; double-click: default.
+// Name, dial and editable value. Drag up or sideways; Shift: fine; double-click: default.
 class Knob final : public ParamControl
 {
 public:

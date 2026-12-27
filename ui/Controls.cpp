@@ -9,8 +9,9 @@ namespace
 {
 constexpr int kNameHeight = 16;
 constexpr int kValueHeight = 16;
-constexpr int kDragPixels = 220;
-constexpr int kFineDragPixels = 1400;
+// The drag ranges of Confine, so that both products turn alike.
+constexpr int kDragPixels = 180;
+constexpr int kFineDragPixels = 1200;
 } // namespace
 
 void Knob::Dial::mouseDown (const juce::MouseEvent& e)
@@ -31,7 +32,7 @@ Knob::Knob (ParameterSet& p, std::size_t i, const juce::String& title) : ParamCo
     name_.setAccessible (false);
     addAndMakeVisible (name_);
 
-    dial_.setSliderStyle (juce::Slider::RotaryHorizontalDrag);
+    dial_.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
     dial_.setRotaryParameters (juce::degreesToRadians (220.0f), juce::degreesToRadians (500.0f), true);
     dial_.setNormalisableRange ({ info->min, info->max,
                                   [info] (double, double, double n) { return params::fromNormalised (*info, n); },
@@ -40,6 +41,7 @@ Knob::Knob (ParameterSet& p, std::size_t i, const juce::String& title) : ParamCo
     dial_.valueFromTextFunction = [info] (const juce::String& t) { return parameterValue (*info, t); };
     dial_.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 66, kValueHeight);
     dial_.setDoubleClickReturnValue (true, info->def);
+    dial_.setMouseDragSensitivity (kDragPixels);
     dial_.setTitle (title);
     dial_.setWantsKeyboardFocus (true);
     dial_.onDragStart = [this]
