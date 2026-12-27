@@ -169,6 +169,12 @@ TEST_CASE ("the host sees the 39 parameters of the table", "[plugin][C07]")
             const auto text = r->getText (r->convertTo0to1 (v), 64);
             CHECK (r->getText (r->getValueForText (text), 64) == text);
         }
+        for (int k = 0; k <= 997; ++k) // never more than two decimals
+        {
+            const auto text = r->getText (static_cast<float> (k) / 997.0f, 64);
+            CAPTURE (info.id, text.toStdString());
+            CHECK (text.fromFirstOccurrenceOf (".", false, false).initialSectionContainingOnly ("0123456789").length() <= 2);
+        }
     }
     CHECK (ids.size() == 39);
     CHECK (names.size() == 39);

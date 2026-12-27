@@ -36,11 +36,14 @@ juce::String parameterText (const params::Info& info, double value)
     if (info.kind == params::Kind::Choice)
         return toJuce (params::choiceName (info.choices, static_cast<std::size_t> (value)));
 
-    // No "-0.0".
+    // No "-0.0". Zero decimals means "at most two, none when whole": JUCE reads 0 as full precision.
     const auto number = [] (double v, int decimals)
     {
-        const auto step = std::pow (10.0, -decimals);
-        return juce::String (std::abs (v) < 0.5 * step ? 0.0 : v, decimals);
+        const int places = decimals > 0 ? decimals : 2;
+        auto s = juce::String (std::abs (v) < 0.5 * std::pow (10.0, -places) ? 0.0 : v, places);
+        if (decimals == 0)
+            s = s.trimCharactersAtEnd ("0").trimCharactersAtEnd (".");
+        return s;
     };
     switch (info.unit)
     {
