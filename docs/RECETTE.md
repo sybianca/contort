@@ -36,7 +36,7 @@ Hôtes : Ableton Live (VST3, AU), Reaper (VST3, AU, CLAP). Noter hôte, version,
 
 ## C09 — presets et écoutes
 
-Le menu Factory conserve Init et Under the Kick aux deux premières positions. Under the Kick attend une grosse caisse sur l’entrée auxiliaire. Pour les quatre ajouts, désactiver le verrou Mix avant l’essai. Rappeler chaque preset, passer en bypass, puis sauver et rouvrir le projet avec l’éditeur fermé. Vérifier le nom, les trois bandes, le mix global, le niveau de sortie et l’absence de saut à la reprise.
+Le menu Factory conserve Init et Under the Kick aux deux premières positions. Under the Kick attend une grosse caisse sur l’entrée auxiliaire. Pour les huit ajouts, désactiver le verrou Mix avant l’essai. Rappeler chaque preset, passer en bypass, puis sauver et rouvrir le projet avec l’éditeur fermé. Vérifier le nom, les trois bandes, le mix global, le niveau de sortie et l’absence de saut à la reprise.
 
 | Preset | Intention à vérifier à l’oreille | Mix global | Output |
 |---|---|---:|---:|
@@ -44,8 +44,12 @@ Le menu Factory conserve Init et Under the Kick aux deux premières positions. U
 | Drum Punch | Renforcer le corps de la caisse claire sans perdre l’attaque du kick | 64 % | −5,8 dB |
 | Bus Glue | Donner de la densité au groupe sans masquer le grave | 58 % | −0,4 dB |
 | Mix Polish | Éclaircir légèrement le haut du mix sans fatiguer à l’écoute | 48 % | −0,9 dB |
+| Sub Growl | Garder le fondamental de basse stable et faire ressortir ses harmoniques | 84 % | −2,5 dB |
+| Room Crush | Densifier le médium de la batterie en parallèle sans rendre les cymbales agressives | 55 % | −3,7 dB |
+| Pocket Radio | Resserrer la voix entre 360 Hz et 3,1 kHz pour un contraste de section | 100 % | −3,2 dB |
+| Velvet Fuzz | Ajouter du grain dans les médiums du bus en conservant le grave | 60 % | −5,3 dB |
 
-Les quatre réglages utilisent une compensation fixe avec Auto Gain désactivé. Les [mesures](measurements/factory.csv) portent sur dix secondes de signal synthétique par preset à 48 kHz. Le processeur est préparé après rappel, par blocs de 128, avec retrait des 84 échantillons de latence. L’écart intégré est nul à la résolution de 0,1 LU sur ces quatre paires. Le niveau peut varier sur d’autres sources ou avec le mix verrouillé.
+Les huit réglages utilisent une compensation fixe avec Auto Gain désactivé. Les [mesures](measurements/factory.csv) portent sur dix secondes de signal synthétique par preset à 48 kHz. Le processeur est préparé après rappel, par blocs de 128, avec retrait des 84 échantillons de latence. L’écart intégré est nul à la résolution de 0,1 LU sur ces huit paires. Le niveau peut varier sur d’autres sources ou avec le mix verrouillé.
 
 Pour régénérer le lecteur autonome et les mesures avec Python 3 et FFmpeg depuis la racine du dépôt, après compilation Release sur Mac, utiliser les commandes ci-dessous. La deuxième commande est utile uniquement si les références de R11 manquent.
 

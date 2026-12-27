@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Render C09 factory settings through the processor, with no external gain trim."""
+import base64
+import json
 import csv
+import shutil
 import os
 from pathlib import Path
 import subprocess
@@ -12,10 +15,16 @@ if len(sys.argv) != 3:
     raise SystemExit("Usage: python3 tools/factory.py contort-plugin-tests output-directory")
 root = Path(sys.argv[2]).resolve()
 names = {"voice": "Vocal Presence", "drums": "Drum Punch", "bus": "Bus Glue", "mix": "Mix Polish"}
+sources = {"growl": "bass", "crush": "drums", "radio": "voice", "fuzz": "bus"}
+names.update({"growl": "Sub Growl", "crush": "Room Crush", "radio": "Pocket Radio", "fuzz": "Velvet Fuzz"})
 for signal in names:
     folder = root / signal
     folder.mkdir(parents=True, exist_ok=True)
-    write_pcm16(folder / "input.wav", synthesize(signal))
+    source = sources.get(signal, signal)
+    if source != signal and source in names:
+        shutil.copyfile(root / source / "input.wav", folder / "input.wav")
+    else:
+        write_pcm16(folder / "input.wav", synthesize(source))
 
 subprocess.run([sys.argv[1], "[.factory-render]"], check=True,
                env=dict(os.environ, CONTORT_FACTORY_DIR=str(root)))
@@ -27,18 +36,19 @@ with (root / "factory.csv").open("w", newline="") as stream:
         before = measure_lufs("ffmpeg", folder / "input.wav")
         after = measure_lufs("ffmpeg", folder / "preset.wav")
         peak = measure_peak("ffmpeg", folder / "preset.wav")
-        writer.writerow([signal, preset, before, after, round(after - before, 2), round(peak, 2)])
+        writer.writerow([sources.get(signal, signal), preset, before, after, round(after - before, 2), round(peak, 2)])
 print((root / "factory.csv").read_text())
 
-# Inline the four pairs so the listening page also works offline via file://.
-import base64
-import json
-
+# Inline the pairs so the listening page also works offline via file://.
 notes = [
     "Voix · Overdrive dans le médium, coupures à 180 Hz et 5,2 kHz.",
     "Batterie · Distortion dans le grave, Overdrive sur les médiums.",
     "Bus · Saturation douce sur les trois bandes, mix global à 58 %.",
     "Mix · Médium légèrement poussé, mix global à 48 %.",
+    "Basse · Grave sec sous 105 Hz, distorsion sur les harmoniques.",
+    "Batterie · Distortion en parallèle, Fuzz filtré sur les cymbales.",
+    "Voix · Bande médiane de 360 Hz à 3,1 kHz avec Overdrive.",
+    "Bus · Fuzz assombri au centre, saturation légère aux extrémités.",
 ]
 pairs = []
 for (signal, name), note in zip(names.items(), notes):

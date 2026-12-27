@@ -117,8 +117,9 @@ juce::String sessionWith (const juce::String& rest)
 TEST_CASE ("factory presets", "[state]")
 {
     const auto& list = factoryPresets();
-    REQUIRE (list.size() == 6);
-    const juce::String expectedNames[] { "Init", "Under the Kick", "Vocal Presence", "Drum Punch", "Bus Glue", "Mix Polish" };
+    REQUIRE (list.size() == 10);
+    const juce::String expectedNames[] { "Init", "Under the Kick", "Vocal Presence", "Drum Punch", "Bus Glue", "Mix Polish",
+                                        "Sub Growl", "Room Crush", "Pocket Radio", "Velvet Fuzz" };
     for (std::size_t i = 0; i < list.size(); ++i)
         REQUIRE (list[i].name == expectedNames[i]);
     REQUIRE (list[0].values == params::defaults());
@@ -143,7 +144,7 @@ TEST_CASE ("factory presets", "[state]")
         }
 }
 
-TEST_CASE ("all six factory presets recall independently in registry order", "[state][presets]")
+TEST_CASE ("all factory presets recall independently in registry order", "[state][presets]")
 {
     Rig rig;
     const auto& factory = factoryPresets();

@@ -81,12 +81,69 @@ Preset mixPolish()
     v[params::output] = -0.9;
     return preset;
 }
+
+Preset subGrowl()
+{
+    Preset preset { "Sub Growl", params::defaults() };
+    auto& v = preset.values;
+    setBand (v, 0, Type::Saturation, 0.0, 30.0, 0.0, 0.0, 0.0);
+    setBand (v, 1, Type::Distortion, 16.0, 64.0, 14.0, -5.0, 68.0);
+    setBand (v, 2, Type::Overdrive, 7.0, 40.0, -18.0, -3.0, 36.0);
+    v[params::splitLow] = 105.0;
+    v[params::splitHigh] = 1350.0;
+    v[params::globalMix] = 84.0;
+    v[params::output] = -2.5;
+    return preset;
+}
+
+Preset roomCrush()
+{
+    Preset preset { "Room Crush", params::defaults() };
+    auto& v = preset.values;
+    setBand (v, 0, Type::Saturation, 4.0, 26.0, 0.0, 0.0, 22.0);
+    setBand (v, 1, Type::Distortion, 18.0, 72.0, -8.0, -6.0, 82.0);
+    setBand (v, 2, Type::Fuzz, 10.0, 55.0, -32.0, -9.0, 30.0);
+    v[params::splitLow] = 135.0;
+    v[params::splitHigh] = 4600.0;
+    v[params::globalMix] = 55.0;
+    v[params::output] = -3.7;
+    return preset;
+}
+
+Preset pocketRadio()
+{
+    Preset preset { "Pocket Radio", params::defaults() };
+    auto& v = preset.values;
+    setBand (v, 0, Type::Saturation, 0.0, 50.0, 0.0, -18.0, 100.0);
+    setBand (v, 1, Type::Overdrive, 14.0, 68.0, 12.0, -16.0, 88.0);
+    setBand (v, 2, Type::Saturation, 0.0, 50.0, 0.0, -16.0, 100.0);
+    v[params::splitLow] = 360.0;
+    v[params::splitHigh] = 3100.0;
+    v[params::globalMix] = 100.0;
+    v[params::output] = -3.2;
+    return preset;
+}
+
+Preset velvetFuzz()
+{
+    Preset preset { "Velvet Fuzz", params::defaults() };
+    auto& v = preset.values;
+    setBand (v, 0, Type::Saturation, 2.0, 24.0, 0.0, 0.0, 20.0);
+    setBand (v, 1, Type::Fuzz, 12.0, 42.0, -30.0, -9.0, 54.0);
+    setBand (v, 2, Type::Saturation, 3.0, 28.0, -20.0, -2.0, 32.0);
+    v[params::splitLow] = 165.0;
+    v[params::splitHigh] = 2600.0;
+    v[params::globalMix] = 60.0;
+    v[params::output] = -5.3;
+    return preset;
+}
 } // namespace
 
 const std::vector<Preset>& factoryPresets()
 {
     static const std::vector<Preset> presets {
-        Preset { "Init", params::defaults() }, underTheKick(), vocalPresence(), drumPunch(), busGlue(), mixPolish()
+        Preset { "Init", params::defaults() }, underTheKick(), vocalPresence(), drumPunch(), busGlue(), mixPolish(),
+        subGrowl(), roomCrush(), pocketRadio(), velvetFuzz()
     };
     return presets;
 }

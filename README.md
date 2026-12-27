@@ -18,7 +18,7 @@ Sur macOS la compilation installe les trois formats dans `~/Library/Audio/Plug-I
 
 ## Presets et écoute
 
-Le menu Factory contient Init, Under the Kick (sidechain externe), Vocal Presence, Drum Punch, Bus Glue et Mix Polish. Les quatre derniers utilisent une compensation de niveau fixe. La [recette C09](docs/RECETTE.md#c09--presets-et-écoutes) explique comment générer le lecteur A/B autonome, reproduire les mesures et préparer le test aveugle R11.
+Le menu Factory contient Init, Under the Kick (sidechain externe), Vocal Presence, Drum Punch, Bus Glue, Mix Polish, Sub Growl, Room Crush, Pocket Radio et Velvet Fuzz. Les huit derniers utilisent une compensation de niveau fixe. La [recette C09](docs/RECETTE.md#c09--presets-et-écoutes) explique comment générer le lecteur A/B autonome, reproduire les mesures et préparer le test aveugle R11.
 
 ## Construire et vérifier le moteur seul
 
