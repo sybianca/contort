@@ -8,7 +8,7 @@ Rédigé le 27 décembre 2026 par Claude Code, à l’intention de Codex.
 
 ## Git
 
-Le dossier n’était pas un dépôt. `git init` a été fait. `main` contient le travail de Codex tel que reçu (`f6b81af`). Le travail de cette session est sur la branche `c07-host`. Aucun dépôt distant, rien n’a été publié. Confine n’a pas été modifié.
+Le dossier n’était pas un dépôt. `git init` a été fait. `main` contient le travail de Codex tel que reçu (`f6b81af`). Le travail de cette session est sur la branche `c07-host`, **non fusionnée dans `main`** : repartir de `c07-host`. Aucun dépôt distant, rien n’a été publié. Confine n’a pas été modifié.
 
 ## État des lots
 
@@ -32,6 +32,7 @@ Avant toute modification : compilation Release sans avertissement, 7/7 suites CT
 - Sous-modules JUCE et CLAP, plugin `plugin/`, éditeur `ui/`, tests `tests/plugin/`, `tests/check_spdx.cmake`.
 - `engine/ParamTable.h` : table unique des 39 paramètres.
 - `engine/` modifié : `Post::reset()` et `Band::reset()`, `Engine::reset()` sans allocation, prises d’analyse (`afterInput`, `band`, `tapInput`, `tapOutput`), Auto Gain ignore les cases d’historique au-delà du compteur, indices en `std::size_t` pour `-Wconversion`. Aucun changement voulu du rendu.
+- `tools/Profile.cpp` (cible `contort-profile`) : mesures du profil R9. Non compilé sous Windows ni Linux.
 - `cmake/`, `CMakePresets.json`, `scripts/validate-macos.sh`, workflow CI réécrit, `THIRD_PARTY.md`, ADR, recette.
 
 Décisions et écarts : [ADR 0001](adr/0001-integration-hote.md) (hôte), [ADR 0002](adr/0002-editeur-studio.md) (éditeur). Dépendances et révisions : [THIRD_PARTY](../THIRD_PARTY.md). IBM Plex Sans (TTF) copiée de Confine.
@@ -52,7 +53,7 @@ La compilation installe et signe localement les trois formats.
 
 ## Résultats
 
-macOS arm64 (Apple M4), Apple Clang 21, build universel Release, 27 décembre 2026, après la dernière modification du code.
+macOS arm64 (Apple M4), Apple Clang 21, build universel Release, 27 décembre 2026, après la dernière modification du plugin. `contort-profile` a été ajouté ensuite : CTest 9/9 en build `dev`, bundles Release non reconstruits.
 
 | Contrôle | Résultat |
 |---|---|
@@ -105,7 +106,7 @@ Ne pas relâcher les seuils. Conserver les campagnes existantes et nommer les no
 
 **Retour du propriétaire (hôte Ableton Live) :** essais préliminaires concluants après la correction des boutons. Interface fonctionnelle, effet audible, ducking et Auto Gain fonctionnent. Valeurs affichées limitées ensuite à 2 décimales. Le null-test à Global Mix 0 n’annulait pas : c’est attendu (séparateur passe-tout), la recette était fausse. Refait avec le Bypass de Contort : **silence**, la compensation de latence dans Live est confirmée (qualité non précisée). Format, fréquence et taille de bloc non rapportés.
 
-**Saut de volume à la réactivation (rapporté en hôte, corrigé) :** la correction Auto Gain repartait à 0 dB, soit +12 dB mesurés à fort Drive. Elle est conservée désormais (test dédié), confirmation en hôte attendue. Le propriétaire a ensuite constaté le même saut à la réouverture du projet : la correction est maintenant enregistrée dans la session (`autoGainDb`). **Confirmé dans Live par le propriétaire : plus de saut.** Un projet enregistré avant ce changement ne la contient pas.
+**Saut de volume à la réactivation (rapporté en hôte, corrigé) :** la correction Auto Gain repartait à 0 dB, soit +12 dB mesurés à fort Drive. Elle est conservée désormais (test dédié). Le propriétaire a ensuite constaté le même saut à la réouverture du projet : la correction est maintenant enregistrée dans la session (`autoGainDb`). **Confirmé dans Live par le propriétaire : plus de saut.** Un projet enregistré avant ce changement ne la contient pas.
 
 Avant cela, boutons presque impossibles à manipuler (glissement seulement horizontal), corrigé et couvert par `tests/plugin/KnobTests.cpp`, puis jugé bon en hôte.
 
