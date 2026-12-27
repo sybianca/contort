@@ -4,7 +4,7 @@ Rédigé le 27 décembre 2026 par Claude Code, à l’intention de Codex.
 
 ## Où reprendre
 
-**Prochaine tâche : recette en hôte réel** ([RECETTE](RECETTE.md)) dans Ableton Live et Reaper, puis corriger ce qu’elle révèle. Elle demande le propriétaire. Sans lui : profiler R9 (voir plus bas) et faire tourner la CI distante, après accord pour publier le dépôt. Ne pas commencer C09 avant que l’hôte et l’interface soient stables.
+**La recette préliminaire en hôte est concluante** (Ableton Live, puis Reaper en CLAP, AU et VST3). Prochaine tâche : profiler R9 (voir plus bas), puis les points non essayés de la [recette](RECETTE.md). La CI distante demande l’accord du propriétaire pour publier le dépôt. C09 peut être préparé quand le propriétaire le décide.
 
 ## Git
 
@@ -18,9 +18,9 @@ Le dossier n’était pas un dépôt. `git init` a été fait. `main` contient l
 | C02, C03 | Faits, tests relancés. |
 | C04 | Fait. **R9 ouverte.** |
 | C05 | Fait. Écoute humaine R11 à faire. |
-| C06 | Fait. Bus sidechain des formats testé hors hôte, à vérifier en station. |
-| C07 | Fait et validé en local (tests, auval, pluginval, clap-validator). R10 en station à faire. |
-| C08 | Éditeur complet intégré, contrôlé sur captures. Interactions réelles à vérifier. |
+| C06 | Fait. Ducking confirmé dans Live par le propriétaire. |
+| C07 | Fait et validé en local (tests, auval, pluginval, clap-validator). Latence et réouverture confirmées dans Live. Reste de R10 à couvrir. |
+| C08 | Éditeur intégré, jugé fonctionnel en hôte. Clavier et lecteur d’écran à vérifier. |
 | C09 | Non commencé. |
 
 ## Constat à la reprise
@@ -112,4 +112,8 @@ Ne pas relâcher les seuils. Conserver les campagnes existantes et nommer les no
 
 **Saut de volume à la réactivation (rapporté en hôte, corrigé) :** la correction Auto Gain repartait à 0 dB, soit +12 dB mesurés à fort Drive. Elle est conservée désormais (test dédié), confirmation en hôte attendue. Le propriétaire a ensuite constaté le même saut à la réouverture du projet : la correction est maintenant enregistrée dans la session (`autoGainDb`). **Confirmé dans Live par le propriétaire : plus de saut.** Un projet enregistré avant ce changement ne la contient pas.
 
-Avant cela, boutons presque impossibles à manipuler (glissement seulement horizontal). Corrigé et couvert par `tests/plugin/KnobTests.cpp`, confirmation en hôte attendue. Le reste de la recette n’a pas été rapporté. Pas essayés : double-clic, molette, ordre de tabulation, lecteur d’écran, dialogues de sauvegarde et de suppression de preset, écoute, Intel réel (le binaire x86_64 est construit, non exécuté). Voir [RECETTE](RECETTE.md).
+Avant cela, boutons presque impossibles à manipuler (glissement seulement horizontal), corrigé et couvert par `tests/plugin/KnobTests.cpp`, puis jugé bon en hôte.
+
+**Reaper :** CLAP, AU et VST3 OK. **Charge CPU :** « acceptable à première vue », sans mesure ni conditions notées. Cela ne lève pas R9.
+
+Pas rapportés ou pas essayés : double-clic, molette, ordre de tabulation, lecteur d’écran, dialogues de sauvegarde et de suppression de preset, écoute R11, Intel réel (le binaire x86_64 est construit, non exécuté). Voir [RECETTE](RECETTE.md).
