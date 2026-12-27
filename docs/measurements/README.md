@@ -75,3 +75,5 @@ Sur la [campagne finale](engine-final.csv), 36 p99 sur 36 respectent les objecti
 La page de familiarisation et de test aveugle a été parcourue avec Chromium en mode muet. Les 20 WAV distincts se chargent. Répondre systématiquement Saturation donne bien 5/20 et le redémarrage revient au premier essai. Ce contrôle ne constitue pas un résultat d’écoute humaine.
 
 **Campagne C07.** [engine-c07.csv](engine-c07.csv) rejoue `engine-full` après les modifications d’intégration du moteur. 36 p99 sur 36 passent (maximum 40,18 %), mais 26 dépassements muraux et 5 dépassements CPU du thread subsistent, et `check_cpu.py` échoue sur deux configurations ×2 à 192 kHz. R9 reste ouverte. Comparaison dans [HANDOFF](../HANDOFF.md).
+
+**Profil du moteur.** [profil-r9.md](profil-r9.md) détaille le coût par étage et l’effet de l’ordonnancement.

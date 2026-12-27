@@ -4,7 +4,7 @@ Rédigé le 27 décembre 2026 par Claude Code, à l’intention de Codex.
 
 ## Où reprendre
 
-**La recette préliminaire en hôte est concluante** (Ableton Live, puis Reaper en CLAP, AU et VST3). Prochaine tâche : profiler R9 (voir plus bas), puis les points non essayés de la [recette](RECETTE.md). La CI distante demande l’accord du propriétaire pour publier le dépôt. C09 peut être préparé quand le propriétaire le décide.
+**La recette préliminaire en hôte est concluante** (Ableton Live, puis Reaper en CLAP, AU et VST3). R9 est profilée. Prochaine tâche : vérifier en hôte à 192 kHz (voir R9 plus bas), puis les points non essayés de la [recette](RECETTE.md). La CI distante demande l’accord du propriétaire pour publier le dépôt. C09 peut être préparé quand le propriétaire le décide.
 
 ## Git
 
@@ -87,12 +87,7 @@ Nouvelle campagne [engine-c07.csv](measurements/engine-c07.csv), même protocole
 
 `tools/check_cpu.py` échoue sur deux cas : départ ×2 à 192 kHz, blocs de 32 (maximum mural 100,15 %) et de 128 (580,36 %). La baisse des dépassements muraux ne prouve aucun gain : les conditions de machine diffèrent. La hausse des dépassements CPU n’est pas expliquée non plus.
 
-Pistes d’optimisation, **non profilées**, à mesurer avant d’agir :
-
-1. Traiter les deux canaux en SIMD (2 × double) dans les demi-bandes FIR de 97 coefficients. Probablement le principal gisement, sans changer le calcul.
-2. Vérifier le coût de `Voice::prepare` au début d’une transition, exécuté dans le bloc audio.
-3. Pendant une transition, six chemins humides tournent. Examiner s’ils peuvent démarrer décalés d’une bande à l’autre.
-4. Mesurer sous planification audio réelle dans l’hôte : le banc hors hôte inclut les préemptions.
+**Profil réalisé** : [profil-r9](measurements/profil-r9.md). Au premier plan le pire bloc est à 43 %. La vitesse du cœur choisi par macOS pèse bien plus que le code (facteur 5). Une émulation temps réel dépasse à 192 kHz / 128 et 512 : à vérifier en hôte avant d’optimiser. Le SIMD des demi-bandes ne donnerait qu’environ 8 à 12 %.
 
 Ne pas relâcher les seuils. Conserver les campagnes existantes et nommer les nouvelles à part.
 

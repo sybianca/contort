@@ -32,6 +32,7 @@ contort_program(contort-bench tools/Bench.cpp)
 contort_program(contort-response tools/Response.cpp)
 contort_program(contort-reference tools/Reference.cpp)
 contort_program(contort-kick tools/Kick.cpp)
+contort_program(contort-profile tools/Profile.cpp)
 
 include(CTest)
 if(CONTORT_BUILD_PLUGIN)
