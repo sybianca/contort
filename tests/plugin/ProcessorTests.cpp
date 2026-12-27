@@ -380,6 +380,38 @@ TEST_CASE ("processBlock and reset neither allocate nor lock while every setting
     }
 }
 
+TEST_CASE ("analysis recovers after ten seconds without a consumer", "[plugin][realtime]")
+{
+    Temp temp;
+    ContortProcessor p (temp.dir);
+    constexpr int frames = contort::AnalysisFifo::kFrames;
+    constexpr int blocks = 480000 / frames;
+    p.prepareToPlay (48000, frames);
+    auto& meters = p.getMeters();
+    meters.analyse.store (true);
+    const auto input = noise (2, frames, 0.1f);
+    auto work = input;
+    Calls calls;
+    for (int i = 0; i < blocks; ++i)
+    {
+        work = input;
+        block (p, work, 0, frames, &calls, false);
+    }
+    contort::AnalysisFifo::Packet packet;
+    for (unsigned i = 1; i <= contort::AnalysisFifo::kPackets; ++i)
+    {
+        REQUIRE (meters.fifo.pop (packet));
+        CHECK (packet.sequence == i);
+    }
+    REQUIRE_FALSE (meters.fifo.pop (packet));
+    block (p, work, 0, frames, &calls, false);
+    REQUIRE (meters.fifo.pop (packet));
+    CHECK (packet.sequence == blocks + 1);
+    CHECK (calls.fromNew == 0);
+    CHECK (calls.heap == 0);
+    CHECK (calls.locks == 0);
+}
+
 TEST_CASE ("a session restores every parameter in a fresh instance", "[plugin][C07]")
 {
     Temp temp;
@@ -408,6 +440,11 @@ TEST_CASE ("a session restores every parameter in a fresh instance", "[plugin][C
     // Foreign and damaged data change nothing.
     juce::MemoryBlock before;
     target.getStateInformation (before);
+    juce::MemoryBlock truncated;
+    ContortProcessor fresh (temp.dir);
+    fresh.getStateInformation (truncated);
+    truncated.append ("\0junk", 5);
+    target.setStateInformation (truncated.getData(), static_cast<int> (truncated.getSize()));
     for (const char* bad : { "", "not json", "{\"product\":\"org.confine.confine\",\"schema\":1,\"kind\":\"session\"}",
                              "<?xml version=\"1.0\"?><Confine/>", "\xff\xfe\x00\x01" })
         target.setStateInformation (bad, static_cast<int> (std::char_traits<char>::length (bad)));

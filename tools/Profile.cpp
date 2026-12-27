@@ -1,22 +1,34 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Where the engine spends its time (R9). Measures only: no threshold, no verdict.
-// All figures are thread CPU time, the median of repeated runs.
+// The component and transition profiles use thread CPU time. The paced
+// profile separates thread CPU time from elapsed time and deadline misses.
 #include "Engine.h"
 #include "Probe.h"
 
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <memory>
+#include <numeric>
 #include <vector>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 #ifdef __APPLE__
 #include <mach/mach.h>
 #include <mach/mach_time.h>
 #include <mach/thread_policy.h>
 #include <pthread/qos.h>
+#include <thread>
 #endif
-#include <ctime>
 
 using namespace contort;
 
@@ -25,10 +37,21 @@ namespace
 double now()
 {
 #ifdef _WIN32
-    return static_cast<double>(std::clock()) * 1e9 / CLOCKS_PER_SEC;
+    FILETIME creation{}, exit{}, kernel{}, user{};
+    if (!GetThreadTimes(GetCurrentThread(), &creation, &exit, &kernel, &user)) {
+        std::fputs("Thread CPU clock unavailable\n", stderr);
+        std::exit(2);
+    }
+    const auto ticks = [](FILETIME t) {
+        return (std::uint64_t(t.dwHighDateTime) << 32) | t.dwLowDateTime;
+    };
+    return 100.0 * static_cast<double>(ticks(kernel) + ticks(user));
 #else
     timespec t{};
-    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t);
+    if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t) != 0) {
+        std::perror("Thread CPU clock");
+        std::exit(2);
+    }
     return 1e9 * static_cast<double>(t.tv_sec) + static_cast<double>(t.tv_nsec);
 #endif
 }
@@ -46,7 +69,7 @@ template <typename F>
 double cost(F&& f, int calls = 48000, int runs = 15)
 {
     std::vector<double> samples;
-    for (int r = -2; r < runs; ++r) {
+    for (int r = -4; r < runs; ++r) {
         const double start = now();
         for (int n = 0; n < calls; ++n) checksum += f(n);
         if (r >= 0) samples.push_back((now() - start) / calls);
@@ -77,17 +100,19 @@ double percent(double nsPerFrame, int rate) { return nsPerFrame * rate * 1e-7; }
 void engineSteady()
 {
     std::printf("\n## Moteur en régime établi, ns par trame stéréo (et %% d'un coeur)\n");
-    std::printf("factor,type,autogain,ns,percent_48k,percent_192k\n");
-    for (int factor : { 2, 4, 8 })
-        for (int t = 0; t < 4; ++t)
-            for (bool autoGain : { false, true }) {
-                auto e = std::make_unique<Engine>();
-                e->prepare(48000, steady(factor, Type(t), autoGain));
-                const auto in = signal(48000);
-                const double ns = cost([&](int n) { return e->process(in[static_cast<std::size_t>(n)])[0]; });
-                std::printf("%d,%s,%d,%.0f,%.1f,%.1f\n", factor, kTypes[t], autoGain, ns,
-                            percent(ns, 48000), percent(ns, 192000));
-            }
+    std::printf("rate,factor,type,autogain,ns,percent\n");
+    for (int rate : { 48000, 192000 }) {
+        const auto in = signal(rate);
+        for (int factor : { 2, 4, 8 })
+            for (int t = 0; t < 4; ++t)
+                for (bool autoGain : { false, true }) {
+                    auto e = std::make_unique<Engine>();
+                    e->prepare(rate, steady(factor, Type(t), autoGain));
+                    const double ns = cost([&](int n) { return e->process(in[n])[0]; }, rate, 7);
+                    std::printf("%d,%d,%s,%d,%.0f,%.1f\n", rate, factor, kTypes[t], autoGain,
+                                ns, percent(ns, rate));
+                }
+    }
 }
 
 void parts()
@@ -141,9 +166,9 @@ void parts()
 void transitions()
 {
     std::printf("\n## Transitions, %% de la durée du bloc (CPU du thread, départ x4 sauf mention)\n");
-    std::printf("rate,block,change,steady,transition_mean,transition_worst\n");
+    std::printf("rate,block,change,direction,steady_p50,transition_mean,transition_p99,transition_max\n");
     for (int rate : { 48000, 192000 })
-        for (int block : { 32, 128 }) {
+        for (int block : { 32, 128, 512 }) {
             const Settings a = steady(4, Type::Fuzz, true);
             auto quality = a, type = a, drive = a, cut = a;
             quality.factor = 8;
@@ -160,35 +185,40 @@ void transitions()
                 { "qualite_x4_x8", quality }, { "type", type }, { "drive", drive },
                 { "coupures", cut }, { "tout", all } };
             const auto in = signal(rate);
-            const int frames = static_cast<int>(0.040 * rate);
+            const int frames = std::max(int(kLatency), int(std::lround(0.010 * rate)))
+                             + int(std::lround(0.020 * rate));
+            const int blocks = (frames + block - 1) / block;
             const double scale = 100.0 * rate / (1e9 * block);
             for (const auto& change : changes) {
                 auto e = std::make_unique<Engine>();
                 e->prepare(rate, a);
                 std::size_t pos = 0;
-                const auto run = [&] {
+                for (int n = 0; n < 4 * rate; ++n)
+                    checksum += e->process(in[n % rate])[0];
+                const auto run = [&](const Settings* next = nullptr) {
                     const double start = now();
+                    if (next != nullptr) e->set(*next);
                     for (int n = 0; n < block; ++n, pos = (pos + 1) % in.size())
                         checksum += e->process(in[pos])[0];
                     return (now() - start) * scale;
                 };
-                std::vector<double> steadyRuns, means, worsts;
+                std::array<std::vector<double>, 2> steadyRuns, transitionRuns;
                 for (int repeat = 0; repeat < 40; ++repeat) {
-                    for (const Settings* to : { &change.to, &a }) {
-                        for (int i = 0; i < frames / block; ++i) steadyRuns.push_back(run());
-                        e->set(*to);
-                        double sum = 0, worst = 0;
-                        const int blocks = (frames + block - 1) / block;
-                        for (int i = 0; i < blocks; ++i) {
-                            const double p = run();
-                            sum += p;
-                            worst = std::max(worst, p);
-                        }
-                        if (to == &change.to) { means.push_back(sum / blocks); worsts.push_back(worst); }
+                    for (int direction : {0, 1}) {
+                        for (int i = 0; i < blocks; ++i) steadyRuns[direction].push_back(run());
+                        const Settings& next = direction == 0 ? change.to : a;
+                        for (int i = 0; i < blocks; ++i)
+                            transitionRuns[direction].push_back(run(i == 0 ? &next : nullptr));
                     }
                 }
-                std::printf("%d,%d,%s,%.1f,%.1f,%.1f\n", rate, block, change.name,
-                            median(steadyRuns), median(means), median(worsts));
+                for (int direction : {0, 1}) {
+                    auto& runs = transitionRuns[direction];
+                    std::sort(runs.begin(), runs.end());
+                    const auto mean = std::accumulate(runs.begin(), runs.end(), 0.0) / runs.size();
+                    std::printf("%d,%d,%s,%s,%.1f,%.1f,%.1f,%.1f\n", rate, block, change.name,
+                                direction == 0 ? "forward" : "return", median(steadyRuns[direction]),
+                                mean, runs[runs.size() * 99 / 100], runs.back());
+                }
             }
         }
 }
@@ -259,29 +289,28 @@ void simd()
 void simd() {}
 #endif
 #ifdef __APPLE__
-// As a host would call: a time-constraint thread woken once per block, idle in between. The quality and
-// type change every 100 ms. Wall time, so preemption counts.
-void paced()
+struct PacedSamples
+{
+    std::vector<double> wall, cpu, wake, completion;
+    std::size_t skipped = 0, deadlineMisses = 0, processingOverruns = 0;
+};
+
+bool paced(int seconds)
 {
     mach_timebase_info_data_t timebase{};
-    mach_timebase_info(&timebase);
+    if (mach_timebase_info(&timebase) != KERN_SUCCESS || timebase.numer == 0) {
+        std::fputs("Mach clock conversion unavailable\n", stderr);
+        return false;
+    }
     const auto ticks = [&](double ns) { return static_cast<std::uint64_t>(ns * timebase.denom / timebase.numer); };
     const auto nanos = [&](std::uint64_t t) { return static_cast<double>(t) * timebase.numer / timebase.denom; };
-    std::printf("\n## Thread temps réel cadencé, 30 s par cas, %% de la durée du bloc (temps mural)\n");
-    std::printf("rate,block,blocks,p50,p99,max,overruns\n");
+    std::printf("\n## Cadence temps réel synthétique, %d s par cas, %% de la durée du bloc\n", seconds);
+    std::printf("rate,block,scheduled,processed,skipped,deadline_misses,processing_overruns,"
+                "wall_p50,wall_p99,wall_max,cpu_p50,cpu_p99,cpu_max,"
+                "wake_p50,wake_p99,wake_max,completion_p50,completion_p99,completion_max\n");
     for (int rate : { 48000, 192000 })
         for (int block : { 32, 128, 512 }) {
             const double period = 1e9 * block / rate;
-            thread_time_constraint_policy_data_t policy{
-                static_cast<std::uint32_t>(ticks(period)), static_cast<std::uint32_t>(ticks(0.5 * period)),
-                static_cast<std::uint32_t>(ticks(period)), 1 };
-            const auto result = thread_policy_set(mach_thread_self(), THREAD_TIME_CONSTRAINT_POLICY,
-                                                  reinterpret_cast<thread_policy_t>(&policy),
-                                                  THREAD_TIME_CONSTRAINT_POLICY_COUNT);
-            if (result != KERN_SUCCESS) {
-                std::printf("# politique temps reel refusee (%d)\n", result);
-                return;
-            }
             const Settings a = steady(4, Type::Fuzz, true);
             auto b = a;
             b.factor = 8;
@@ -289,31 +318,106 @@ void paced()
             auto e = std::make_unique<Engine>();
             e->prepare(rate, a);
             const auto in = signal(rate);
-            const int blocks = static_cast<int>(30.0 * rate / block);
-            const int change = std::max(1, rate / 10 / block);
-            std::vector<double> load;
-            load.reserve(static_cast<std::size_t>(blocks));
-            std::size_t pos = 0, overruns = 0;
-            auto next = mach_absolute_time();
-            for (int i = 0; i < blocks; ++i) {
-                next += ticks(period);
-                mach_wait_until(next);
-                const auto start = mach_absolute_time();
-                if (i % change == 0) e->set((i / change) % 2 != 0 ? b : a);
-                for (int n = 0; n < block; ++n, pos = (pos + 1) % in.size())
-                    checksum += e->process(in[pos])[0];
-                const double p = 100.0 * nanos(mach_absolute_time() - start) / period;
-                load.push_back(p);
-                overruns += p >= 100.0;
-                if (mach_absolute_time() > next + ticks(period)) next = mach_absolute_time();
-            }
-            std::sort(load.begin(), load.end());
-            std::printf("%d,%d,%d,%.1f,%.1f,%.1f,%zu\n", rate, block, blocks, load[load.size() / 2],
-                        load[load.size() * 99 / 100], load.back(), overruns);
+            const int blocks = seconds * rate / block;
+            const int change = std::max(1, (rate / 10 + block - 1) / block);
+            PacedSamples capture;
+            for (auto* values : {&capture.wall, &capture.cpu, &capture.wake, &capture.completion})
+                values->assign(static_cast<std::size_t>(blocks), -1.0);
+
+            // Enter time-constraint scheduling on a dedicated thread, only
+            // after preparing, touching capture storage, and warming the DSP.
+            bool completed = false;
+            std::thread worker([&] {
+                for (int n = 0; n < 4 * rate; ++n)
+                    checksum += e->process(in[n % rate])[0];
+                (void)now();
+
+                thread_time_constraint_policy_data_t policy{
+                    static_cast<std::uint32_t>(ticks(period)), static_cast<std::uint32_t>(ticks(0.5 * period)),
+                    static_cast<std::uint32_t>(ticks(period)), 1 };
+                const auto thread = mach_thread_self();
+                const auto status = thread_policy_set(thread, THREAD_TIME_CONSTRAINT_POLICY,
+                                                       reinterpret_cast<thread_policy_t>(&policy),
+                                                       THREAD_TIME_CONSTRAINT_POLICY_COUNT);
+                mach_port_deallocate(mach_task_self(), thread);
+                if (status != KERN_SUCCESS) {
+                    std::fprintf(stderr, "Time-constraint policy refused at %d/%d (%d)\n", rate, block, status);
+                    return;
+                }
+
+                const auto base = mach_absolute_time() + ticks(period);
+                const auto release = [&](int index) { return base + ticks(index * period); };
+                const double scale = 100.0 / period;
+                bool alternate = false;
+                for (int i = 0; i < blocks;) {
+                    while (mach_absolute_time() < release(i)) {
+                        const auto waitStatus = mach_wait_until(release(i));
+                        if (waitStatus != KERN_SUCCESS && waitStatus != KERN_ABORTED) {
+                            std::fprintf(stderr, "Mach wait failed at %d/%d (%d)\n", rate, block, waitStatus);
+                            return;
+                        }
+                    }
+                    const auto wake = mach_absolute_time();
+                    // Keep the original schedule. After a stall, drop
+                    // expired releases instead of stretching the capture.
+                    while (i < blocks && wake >= release(i + 1)) {
+                        ++i;
+                        ++capture.skipped;
+                    }
+                    if (i == blocks) break;
+                    const auto stamp = now();
+                    const auto start = mach_absolute_time();
+                    const bool next = (i / change) % 2 != 0;
+                    if (next != alternate) {
+                        alternate = next;
+                        e->set(alternate ? b : a);
+                    }
+                    auto pos = (i * block) % rate;
+                    for (int n = 0; n < block; ++n, pos = (pos + 1) % rate)
+                        checksum += e->process(in[pos])[0];
+                    const auto end = mach_absolute_time();
+                    const auto cpu = now() - stamp;
+                    capture.wall[i] = nanos(end - start) * scale;
+                    capture.cpu[i] = cpu * scale;
+                    capture.wake[i] = nanos(wake - release(i)) * scale;
+                    capture.completion[i] = nanos(end - release(i)) * scale;
+                    capture.deadlineMisses += end >= release(i + 1);
+                    capture.processingOverruns += capture.wall[i] >= 100.0;
+                    ++i;
+                }
+                completed = true;
+            });
+            worker.join();
+            if (!completed) return false;
+
+            const auto summarize = [](std::vector<double>& values) {
+                values.erase(std::remove(values.begin(), values.end(), -1.0), values.end());
+                if (values.empty()) {
+                    std::printf(",nan,nan,nan");
+                    return;
+                }
+                std::sort(values.begin(), values.end());
+                std::printf(",%.2f,%.2f,%.2f", values[values.size() / 2],
+                            values[values.size() * 99 / 100], values.back());
+            };
+            std::printf("%d,%d,%d,%zu,%zu,%zu,%zu", rate, block, blocks,
+                        static_cast<std::size_t>(blocks) - capture.skipped, capture.skipped,
+                        capture.deadlineMisses, capture.processingOverruns);
+            summarize(capture.wall);
+            summarize(capture.cpu);
+            summarize(capture.wake);
+            summarize(capture.completion);
+            std::putchar('\n');
+            std::fflush(stdout);
         }
+    return true;
 }
 #else
-void paced() {}
+bool paced(int)
+{
+    std::fputs("Paced time-constraint profiling is available on macOS only\n", stderr);
+    return false;
+}
 #endif
 } // namespace
 
@@ -322,11 +426,16 @@ int main(int argc, char** argv)
 #ifdef __APPLE__
     pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
 #endif
-    // "contort-profile realtime" runs the paced real-time emulation alone.
-    if (argc > 1 && std::strcmp(argv[1], "realtime") == 0) {
-        paced();
+    if (argc == 2 && (std::strcmp(argv[1], "realtime") == 0
+                      || std::strcmp(argv[1], "realtime-quick") == 0)) {
+        const auto seconds = std::strcmp(argv[1], "realtime-quick") == 0 ? 2 : 30;
+        const auto available = paced(seconds);
         std::fprintf(stderr, "checksum %g\n", checksum);
-        return 0;
+        return available ? 0 : 2;
+    }
+    if (argc != 1) {
+        std::fputs("Usage: contort-profile [realtime|realtime-quick]\n", stderr);
+        return 2;
     }
     engineSteady();
     parts();

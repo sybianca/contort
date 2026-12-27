@@ -90,6 +90,7 @@ public:
 
     bool isMixLocked() const;
     void setMixLocked (bool);
+    unsigned generation() const;
 
     State state() const;
     // `activeSlot` is the one the session was saved on. No callback.
@@ -98,7 +99,6 @@ public:
 private:
     Choice& current() noexcept { return choices_[static_cast<std::size_t> (slot_)]; }
     const Choice& current() const noexcept { return choices_[static_cast<std::size_t> (slot_)]; }
-    unsigned generation() const;
     void changed() const;
 
     PresetStore& store_;

@@ -190,6 +190,11 @@ public:
 
         for (juce::Component* c : std::initializer_list<juce::Component*> { &presetBox_, &source_, &autoGain_, &quality_, &bypass_ })
             addAndMakeVisible (c);
+        statusLabel_.setTitle ("Duck status");
+        statusLabel_.setFont (fonts_->regular (theme::kFontSmallPx));
+        statusLabel_.setColour (juce::Label::textColourId, theme::kTextMuted);
+        statusLabel_.setInterceptsMouseClicks (false, false);
+        addAndMakeVisible (statusLabel_);
 
         const auto knob = [this] (std::size_t index)
         {
@@ -258,7 +263,7 @@ public:
         if (message != status_)
         {
             status_ = message;
-            repaint();
+            statusLabel_.setText (message, juce::dontSendNotification);
         }
     }
 
@@ -284,7 +289,6 @@ public:
         g.drawText (juce::String (strings::kMaster).toUpperCase(), 514, kBottomTop + 8, 120, 16, juce::Justification::centredLeft);
         g.setColour (theme::kTextMuted);
         g.setFont (fonts_->regular (theme::kFontSmallPx));
-        g.drawText (status_, 12, kBottomTop + 86, 190, 18, juce::Justification::centredLeft);
         g.drawText (strings::kOversampling, 514, kBottomTop + 64, 116, 14, juce::Justification::centredLeft);
 
         g.setColour (theme::kFooterBackground);
@@ -317,6 +321,7 @@ private:
         source_.setBounds (12, kBottomTop + 30, 100, 24);
         targets_[0].setBounds (12, kBottomTop + 60, 48, 24);
         targets_[1].setBounds (64, kBottomTop + 60, 48, 24);
+        statusLabel_.setBounds (12, kBottomTop + 86, 190, 18);
         for (int i = 0; i < 4; ++i)
             knobs_[static_cast<std::size_t> (i)]->setBounds (170 + i * 80, kBottomTop + 14, 76, kKnobHeight + 8);
         autoGain_.setBounds (514, kBottomTop + 30, 110, 24);
@@ -473,6 +478,7 @@ private:
     juce::TextButton previous_, next_, save_, undo_, redo_, a_, b_, mixLock_;
     std::array<juce::TextButton, 2> targets_;
     juce::ComboBox presetBox_;
+    juce::Label statusLabel_;
     Choice source_;
     Toggle autoGain_;
     Choice quality_;
@@ -484,16 +490,16 @@ private:
     int listed_ = 0;
 };
 
-Editor::Editor (ContortProcessor& processor) : juce::AudioProcessorEditor (processor), owner_ (processor)
+Editor::Editor (ContortProcessor& owner) : juce::AudioProcessorEditor (owner), owner_ (owner)
 {
     setLookAndFeel (&lookAndFeel_);
     setOpaque (true);
-    content_ = std::make_unique<Content> (processor);
+    content_ = std::make_unique<Content> (owner);
     addAndMakeVisible (*content_);
     // The sliders built their value labels before joining the editor: rebuild them with its style.
     content_->sendLookAndFeelChange();
 
-    const int saved = processor.getViewState().scalePercent.load();
+    const int saved = owner.getViewState().scalePercent.load();
     const int percent = std::clamp (saved > 0 ? saved : 100, kMinPercent, kMaxPercent);
     setResizable (true, true);
     setResizeLimits (kWidth * kMinPercent / 100, kHeight * kMinPercent / 100,

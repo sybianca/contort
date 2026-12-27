@@ -9,7 +9,13 @@ int main(int argc,char** argv) try {
     using namespace contort;
     Settings settings;
     wav::Audio audio, aux;
-    if(argc==2) {
+    const bool gainTest=argc==4 && (std::string_view(argv[3])=="R11-On" || std::string_view(argv[3])=="R11-Off");
+    if(gainTest) {
+        audio=wav::read(argv[1]);
+        if(audio.size()!=10*wav::rate) throw std::runtime_error("R11 expects a 10 s reference");
+        settings.autoGain=std::string_view(argv[3])=="R11-On";
+        for(auto& band:settings.bands) band={Type::Saturation,6,35};
+    } else if(argc==2) {
         audio.resize(2*wav::rate);
         for(int i=0;i<int(audio.size());++i) {
             const double fade=std::min({1.,i/480.,(int(audio.size())-1-i)/480.});
@@ -32,11 +38,13 @@ int main(int argc,char** argv) try {
         }
         for(auto& band:settings.bands) band={Type(it-names.begin()),12,50};
     } else {
-        std::cerr<<"Usage: contort-render output.wav | input.wav output.wav Type [sidechain.wav Low|Full]\n";
+        std::cerr<<"Usage: contort-render output.wav | input.wav output.wav Type [sidechain.wav Low|Full] | input.wav output.wav R11-On|R11-Off\n";
         return 2;
     }
     Engine engine;
     engine.prepare(wav::rate,settings);
+    if(gainTest)
+        for(const auto& frame:audio) engine.process(frame);
     for(std::size_t i=0;i<audio.size()+kLatency;++i) {
         auto y=engine.process(i<audio.size()?audio[i]:Stereo{},i<aux.size()?&aux[i]:nullptr);
         if(i>=kLatency) audio[i-kLatency]=y;

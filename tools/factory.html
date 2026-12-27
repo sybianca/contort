@@ -1,0 +1,75 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contort · Presets Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#131619;color:#f2eee7;font:16px/1.5 system-ui;color-scheme:dark}
+main{width:min(720px,92%);margin:8vh auto}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{letter-spacing:.18em;color:#eeb776;font-weight:650}h1{font-size:clamp(28px,6vw,48px);letter-spacing:-.04em;margin:28px 0 0}
+p,footer{color:#b4bdc4}section{margin:30px 0;background:#202529;padding:22px;border-radius:12px;border:1px solid #363d43}
+button,select{font:inherit;background:#2c3338;color:inherit;border:1px solid #505961;border-radius:6px;min-height:44px;padding:8px 14px;cursor:pointer}
+select{width:100%}button[aria-pressed=true],#play{background:#eeb776;color:#14181b;border-color:#eeb776}
+canvas{display:block;width:100%;height:100px;margin:20px 0}.row button{flex:1}footer{font-size:14px}small{font-weight:400}
+</style>
+<main>
+<header>CONTORT <small>STUDIO · C09</small></header>
+<h1>Écoute des presets</h1>
+<p>Comparez l’entrée et le traitement au même instant. Les extraits synthétiques de 10 secondes tournent en boucle.</p>
+<section>
+<select aria-label="Preset" id="choice"></select>
+<canvas width="1200" height="180" aria-hidden="true"></canvas>
+<div class="row"><button id="play">Lecture</button><button id="dry" aria-pressed="false">A · Entrée</button><button id="wet" aria-pressed="true">B · Preset</button></div>
+<p id="info" role="status">Décodage des pistes…</p>
+</section>
+<footer><span>48 kHz · Stéréo · Latence compensée</span><span>Auto Gain désactivé</span></footer>
+</main>
+<script>
+const data=/*PAIRS*/[];
+const $=id=>document.getElementById(id);
+const ctx=new AudioContext(), canvas=document.querySelector('canvas'), g=canvas.getContext('2d');
+const gains=[ctx.createGain(),ctx.createGain()];
+gains.forEach((v,i)=>{v.gain.value=i;v.connect(ctx.destination)});
+let sources=[], start=0, offset=0, active=1, buffers=[], ticket=0;
+function select(i){
+ active=i;
+ gains.forEach((v,j)=>{v.gain.setTargetAtTime(+(j===i),ctx.currentTime,.005)});
+ $('dry').setAttribute('aria-pressed',String(!i));$('wet').setAttribute('aria-pressed',String(!!i));
+}
+function stop(){
+ if(sources.length)offset=(ctx.currentTime-start+10)%10;
+ sources.forEach(v=>v.stop()); sources=[];$('play').textContent='Lecture';
+}
+async function load(){
+ const t=++ticket;
+ stop();offset=0;$('play').disabled=true;buffers=[];
+ const item=data[$('choice').selectedIndex];
+ try{
+ const decoded=await Promise.all(item.audio.map(s=>ctx.decodeAudioData(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer)));
+ if(t!==ticket)return;
+ buffers=decoded;$('info').textContent=item.note;$('play').disabled=false;
+ }catch(e){if(t===ticket)$('info').textContent='Décodage impossible dans ce navigateur.'}
+}
+data.forEach(item=>$('choice').add(new Option(item.name)));
+$('choice').onchange=load;$('dry').onclick=()=>select(0);$('wet').onclick=()=>select(1);
+$('play').onclick=async()=>{
+ if(sources.length)return stop();
+ await ctx.resume();if(!buffers.length||sources.length)return;
+ const time=ctx.currentTime+.02;start=time-offset;
+ sources=buffers.map((b,i)=>{const s=ctx.createBufferSource();s.buffer=b;s.loop=true;s.connect(gains[i]);s.start(time,offset);return s});
+ $('play').textContent='Pause';
+};
+function draw(){
+ g.clearRect(0,0,1200,180);
+ if(buffers.length){
+ const signal=buffers[active].getChannelData(0), pos=sources.length?Math.max(0,ctx.currentTime-start)%10:offset;
+ for(let x=0;x<1200;x+=4){
+ let p=0;for(let n=Math.floor(x*signal.length/1200);n<(x+4)*signal.length/1200;n+=8)p=Math.max(p,Math.abs(signal[n]));
+ g.fillStyle=x<pos*120?'#eeb776':'#889da9';g.fillRect(x,89-260*p,2,2+520*p);
+ }}
+ requestAnimationFrame(draw);
+}
+load();draw();
+</script>
+</html>

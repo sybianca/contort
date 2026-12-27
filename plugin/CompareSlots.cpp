@@ -108,7 +108,7 @@ CompareSlots::State CompareSlots::state() const
 {
     const juce::ScopedLock lock (lock_);
     State result { active_, stored_ };
-    result.slots[indexOfSlot (active_)] = pending_.value_or (parameters_.read());
+    result.slots[indexOfSlot (active_)] = pending_ ? *pending_ : parameters_.snapshotForSave();
     return result;
 }
 
@@ -118,6 +118,7 @@ void CompareSlots::restore (const State& state)
     unsigned revision = 0;
     {
         const juce::ScopedLock lock (lock_);
+        parameters_.invalidateSaveSnapshot();
         active_ = state.active;
         stored_ = state.slots;
         stored_[indexOfSlot (active_)].reset();

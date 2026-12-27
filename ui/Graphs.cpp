@@ -919,6 +919,8 @@ struct TransferView::Impl
         return juce::String (shown, 1) + kDecibels;
     }
 
+    juce::String character() const { return "Character " + juce::String (state.character, 0) + "%"; }
+
     const char* footnote() const
     {
         switch (static_cast<contort::Type> (state.type))
@@ -983,11 +985,14 @@ void TransferView::refresh()
 {
     const int band = impl_->state.band, type = impl_->state.type;
     const double drive = impl_->state.driveDb;
+    const double character = impl_->state.character;
     if (! impl_->update())
         return;
     // Screen readers get what the title row shows; the moving point is not worth announcing.
-    if (band != impl_->state.band || type != impl_->state.type || ! juce::exactlyEqual (drive, impl_->state.driveDb))
-        setDescription (impl_->title() + ", " + impl_->drive() + ", " + text (impl_->footnote()));
+    if (band != impl_->state.band || type != impl_->state.type || ! juce::exactlyEqual (drive, impl_->state.driveDb)
+        || ! juce::exactlyEqual (character, impl_->state.character))
+        setDescription (impl_->title() + ", " + impl_->drive() + ", " + impl_->character() + ", "
+                        + text (impl_->footnote()));
     repaint();
 }
 

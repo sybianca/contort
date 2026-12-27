@@ -239,6 +239,7 @@ void PresetSession::load (int index)
 
     // No lock while writing: the host is called back and may ask for the state from another thread.
     {
+        const ParameterSet::SnapshotAction snapshot (parameters_);
         const ParameterSet::ScopedAction action (parameters_);
         for (std::size_t i = 0; i < kNumParams; ++i)
         {

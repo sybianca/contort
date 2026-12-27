@@ -225,7 +225,10 @@ bool load (const SessionParts& parts, const juce::String& text)
     parts.view.spectrum.store (session->spectrum);
     parts.view.scalePercent.store (session->scalePercent <= 0 ? 0 : std::clamp (session->scalePercent, kMinScale, kMaxScale));
     parts.presets.restore (session->presets, session->compare.active == CompareSlots::Slot::b ? 1 : 0);
+    const auto generation = parts.presets.generation();
     parts.compare.restore (session->compare); // last: it writes the parameters
+    if (parts.presets.generation() != generation)
+        return true; // a reentrant, newer session owns the remaining state
     for (std::size_t band = 0; band < params::kBands; ++band)
     {
         parts.autoGain.restored[band].store (session->autoGainDb[band]);

@@ -158,6 +158,9 @@ void ContortProcessor::setStateInformation (const void* data, int sizeInBytes)
     if (data == nullptr || sizeInBytes <= 0 || sizeInBytes > contort::session::kMaxBytes)
         return;
     const auto* bytes = static_cast<const char*> (data);
+    // A final terminator is harmless, but an embedded NUL would hide the rest of the payload.
+    if (std::find (bytes, bytes + sizeInBytes - 1, char {}) != bytes + sizeInBytes - 1)
+        return;
     if (! juce::CharPointer_UTF8::isValidString (bytes, sizeInBytes))
         return;
     contort::session::load (sessionParts(), juce::String::fromUTF8 (bytes, sizeInBytes));

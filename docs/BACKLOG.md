@@ -6,7 +6,7 @@
 
 | Lot | État observé |
 |---|---|
-| C01 | Build local validé. La CI distante sur les autres plateformes reste à exécuter. |
+| C01 | Build local validé. Suivi dans [GitHub Actions](https://github.com/sybianca/contort/actions). |
 | C02 | Vérifié en local, y compris le témoin mobile indépendant et les balayages extrêmes. |
 | C03 | Vérifié en local. Les pertes pendant le fondu global sur basse tenue sont quantifiées. |
 | C04 | Conversion implémentée, retard mesuré à 84 trames et 24 comparaisons statiques conformes. La qualification temps réel reste ouverte à cause des dépassements R9. |
@@ -14,7 +14,7 @@
 | C06 | Ducking intégré. R3/R6 réussis, sorties Low et Full à Mix 0 et 100 rendues avec déconnexion et reconnexion. |
 | C07 | Plugin VST3, AUv2, CLAP universel, 39 paramètres, état, presets, A/B, Link, undo. Tests et validateurs locaux réussis. Recette préliminaire réussie dans Live et Reaper. Reste de R10 et CI distante à faire. |
 | C08 | Éditeur Studio intégré, jugé fonctionnel en hôte. Clavier, lecteur d’écran et mesure R9 avec interface à vérifier. |
-| C09 | Non commencé. |
+| C09 | En cours. Six presets, lecteur A/B et mesures Auto Gain disponibles. Voir la [matrice R1–R12](MATRICE.md). |
 
 La réserve R9 reste ouverte et bloque la clôture formelle de C04. C07 et C08 ont été autorisés malgré elle. Aucun seuil n’a été assoupli. Détail dans [HANDOFF](HANDOFF.md).
 

@@ -25,3 +25,6 @@ jobs:
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCONTORT_INSTALL_PLUGINS=OFF
       - run: cmake --build build --config Release --parallel 3
       - run: ctest --test-dir build -C Release --output-on-failure
+      - name: Check Linux CLAP and VST3 discovery
+        if: runner.os == 'Linux'
+        run: bash scripts/smoke-linux.sh build

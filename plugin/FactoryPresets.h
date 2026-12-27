@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The embedded, read-only presets (docs/SPEC.md): "Init" (the defaults) and "Under the Kick".
+// The embedded, read-only presets in stable menu order (docs/MATRICE.md).
 #pragma once
 
 #include "PresetFile.h"

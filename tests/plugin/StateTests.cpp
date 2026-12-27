@@ -117,10 +117,11 @@ juce::String sessionWith (const juce::String& rest)
 TEST_CASE ("factory presets", "[state]")
 {
     const auto& list = factoryPresets();
-    REQUIRE (list.size() == 2);
-    REQUIRE (list[0].name == "Init");
+    REQUIRE (list.size() == 6);
+    const juce::String expectedNames[] { "Init", "Under the Kick", "Vocal Presence", "Drum Punch", "Bus Glue", "Mix Polish" };
+    for (std::size_t i = 0; i < list.size(); ++i)
+        REQUIRE (list[i].name == expectedNames[i]);
     REQUIRE (list[0].values == params::defaults());
-    REQUIRE (list[1].name == "Under the Kick");
     const auto& v = list[1].values;
     REQUIRE (v[params::duckDepth] == 12);
     REQUIRE (v[params::duckSource] == 1);
@@ -132,6 +133,44 @@ TEST_CASE ("factory presets", "[state]")
         REQUIRE (v[params::bandIndex (b, BandField::drive)] == expected[b][1]);
         REQUIRE (v[params::bandIndex (b, BandField::character)] == expected[b][2]);
         REQUIRE (v[params::bandIndex (b, BandField::mix)] == expected[b][3]);
+    }
+    for (const auto& preset : list)
+        for (std::size_t i = 0; i < kNumParams; ++i)
+        {
+            INFO (preset.name.toStdString() + ": " + std::string (params::kAll[i].id));
+            REQUIRE (std::isfinite (preset.values[i]));
+            REQUIRE (params::sanitise (params::kAll[i], preset.values[i]) == preset.values[i]);
+        }
+}
+
+TEST_CASE ("all six factory presets recall independently in registry order", "[state][presets]")
+{
+    Rig rig;
+    const auto& factory = factoryPresets();
+    for (std::size_t band = 0; band < params::kBands; ++band)
+        rig.parameters.setLinked (band, true);
+
+    for (std::size_t index = 0; index < factory.size(); ++index)
+    {
+        CAPTURE (index, factory[index].name.toStdString());
+        automateAll (rig, scrambled (static_cast<int> (30 + index)));
+        const double bypass = static_cast<double> (index % 2);
+        rig.automate (params::bypass, bypass);
+        rig.presets.setMixLocked (false);
+        rig.presets.load (static_cast<int> (index));
+
+        auto expected = factory[index].values;
+        expected[params::bypass] = bypass;
+        for (std::size_t band = 0; band < params::kBands; ++band)
+            expected[params::bandIndex (band, BandField::solo)] = 0.0;
+        requireSame (rig, expected);
+        REQUIRE (rig.presets.currentName() == factory[index].name);
+        REQUIRE_FALSE (rig.presets.isModified());
+
+        Rig restored;
+        REQUIRE (session::load (restored.parts(), session::save (rig.parts())));
+        REQUIRE (restored.presets.currentName() == factory[index].name);
+        requireSame (restored, expected);
     }
 }
 
@@ -185,9 +224,10 @@ TEST_CASE ("recall leaves Link unpropagated, keeps a locked Mix and is one undo 
 
     rig.presets.load (1); // Under the Kick
     REQUIRE (rig.parameters.get (params::globalMix) == Catch::Approx (33));
-    REQUIRE (rig.parameters.get (lowDrive) == Catch::Approx (6));
-    REQUIRE (rig.parameters.get (midDrive) == Catch::Approx (16));
-    REQUIRE (rig.parameters.get (highDrive) == Catch::Approx (10));
+    const auto& kick = factoryPresets()[1].values;
+    REQUIRE (rig.parameters.get (lowDrive) == Catch::Approx (kick[lowDrive]));
+    REQUIRE (rig.parameters.get (midDrive) == Catch::Approx (kick[midDrive]));
+    REQUIRE (rig.parameters.get (highDrive) == Catch::Approx (kick[highDrive]));
     REQUIRE (rig.parameters.get (lowSolo) == 0);
     REQUIRE_FALSE (rig.presets.isModified());
 
@@ -228,10 +268,10 @@ TEST_CASE ("A/B: B copies A on first visit, histories are independent, bypass is
     rig.parameters.write (params::bypass, 1);
     rig.compare.select (CompareSlots::Slot::a);
     REQUIRE (rig.parameters.get (params::bypass) == 1);
-    REQUIRE (rig.parameters.get (midDrive) == Catch::Approx (16));
+    REQUIRE (rig.parameters.get (midDrive) == Catch::Approx (factoryPresets()[1].values[midDrive]));
     REQUIRE (rig.compare.canUndo());
     rig.compare.undo();
-    REQUIRE (rig.parameters.get (lowDrive) == Catch::Approx (6));
+    REQUIRE (rig.parameters.get (lowDrive) == Catch::Approx (factoryPresets()[1].values[lowDrive]));
     REQUIRE (rig.parameters.get (params::bypass) == 1);
     rig.compare.select (CompareSlots::Slot::b);
     REQUIRE (rig.parameters.get (midDrive) == Catch::Approx (-6));
@@ -331,7 +371,7 @@ TEST_CASE ("session round trip", "[state]")
     third.compare.select (CompareSlots::Slot::b);
     REQUIRE (session::load (third.parts(), session::save (fresh.parts())));
     third.compare.select (CompareSlots::Slot::b);
-    REQUIRE (third.parameters.get (lowDrive) == Catch::Approx (6));
+    REQUIRE (third.parameters.get (lowDrive) == Catch::Approx (factoryPresets()[1].values[lowDrive]));
     REQUIRE (third.presets.currentName() == "Under the Kick");
     REQUIRE_FALSE (third.presets.isModified());
 }
@@ -448,7 +488,7 @@ TEST_CASE ("preset store: factory read-only, user files, refused files", "[state
     const unsigned char invalid[] { '{', 0xff, 0xfe, '}' };
     rig.temp.dir.getChildFile ("bytes.contort").replaceWithData (invalid, sizeof (invalid));
     store.rescan();
-    REQUIRE (store.size() == 3);
+    REQUIRE (store.size() == static_cast<int> (factoryPresets().size()) + 1);
     REQUIRE (store.unreadableCount() == 3);
 
     const auto index = store.indexOfName ("Mine/../..");
@@ -466,6 +506,7 @@ TEST_CASE ("preset store: factory read-only, user files, refused files", "[state
 
     for (int cycle = 0; cycle < 100; ++cycle)
         rig.presets.next();
-    REQUIRE (rig.presets.currentName() == "Under the Kick");
+    const auto expectedIndex = static_cast<std::size_t> (99) % factoryPresets().size();
+    REQUIRE (rig.presets.currentName() == factoryPresets()[expectedIndex].name);
     REQUIRE_FALSE (rig.presets.isModified());
 }

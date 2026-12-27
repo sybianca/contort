@@ -64,3 +64,8 @@ if(BUILD_TESTING)
         add_subdirectory(tests/plugin)
     endif()
 endif()
+
+if(APPLE AND CONTORT_BUILD_PLUGIN)
+    add_executable(contort-au-probe tools/AuProbe.cpp)
+    target_link_libraries(contort-au-probe PRIVATE "-framework AudioToolbox" "-framework CoreFoundation")
+endif()

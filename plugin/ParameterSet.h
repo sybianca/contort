@@ -11,6 +11,7 @@
 #include <array>
 #include <atomic>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -44,10 +45,33 @@ public:
         JUCE_DECLARE_NON_COPYABLE (ScopedAction)
     };
 
+    // Publishes one coherent pre-write value set while a multi-parameter write
+    // calls into the host. Nested snapshots share the outer transaction.
+    class SnapshotAction
+    {
+    public:
+        explicit SnapshotAction (ParameterSet& s) : set_ (s), generation_ (set_.beginSnapshot()) {}
+        bool isCurrent() const
+        {
+            const juce::ScopedLock lock (set_.snapshotLock_);
+            return generation_ == set_.snapshotGeneration_;
+        }
+        ~SnapshotAction() { set_.endSnapshot (generation_); }
+
+    private:
+        ParameterSet& set_;
+        std::uint64_t generation_;
+        JUCE_DECLARE_NON_COPYABLE (SnapshotAction)
+    };
+
     explicit ParameterSet (juce::AudioProcessorValueTreeState&);
 
     double get (std::size_t index) const noexcept;
     ParameterValues read() const noexcept;
+    // A save sees the complete state before an in-flight grouped write, never its partial writes.
+    ParameterValues snapshotForSave() const noexcept;
+    // A reentrant session restore supersedes every older write transaction.
+    void invalidateSaveSnapshot() noexcept;
     juce::RangedAudioParameter& parameter (std::size_t index) const noexcept;
 
     void setListener (GestureListener* l) noexcept { listener_ = l; }
@@ -86,6 +110,8 @@ private:
 
     void openAction();
     void closeAction();
+    std::uint64_t beginSnapshot();
+    void endSnapshot (std::uint64_t generation) noexcept;
     void store (std::size_t index, double value); // host notification, no bookkeeping
 
     std::array<juce::RangedAudioParameter*, kNumParams> parameters_ {};
@@ -96,6 +122,10 @@ private:
     int openActions_ = 0;
     ParameterValues before_ {};
     std::array<bool, kNumParams> written_ {};
+    mutable juce::CriticalSection snapshotLock_;
+    ParameterValues snapshot_ {};
+    std::size_t snapshotDepth_ = 0;
+    std::uint64_t snapshotGeneration_ = 0;
 
     JUCE_DECLARE_NON_COPYABLE (ParameterSet)
 };

@@ -1,0 +1,5 @@
+signal,preset,input_lufs,preset_lufs,delta_lu,peak_dbfs
+voice,Vocal Presence,-22.3,-22.3,0.0,-12.52
+drums,Drum Punch,-27.4,-27.4,0.0,-12.28
+bus,Bus Glue,-21.3,-21.3,0.0,-12.09
+mix,Mix Polish,-22.9,-22.9,0.0,-10.54

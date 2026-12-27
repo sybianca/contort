@@ -1,0 +1,6 @@
+signal,input_lufs,off_lufs,on_lufs,delta_lu,max_attack_crest_change_db
+bass,-17.8,-12.4,-17.9,-0.1,
+voice,-22.3,-16.8,-22.3,0.0,
+drums,-27.4,-21.8,-27.4,0.0,0.0652
+bus,-21.3,-15.6,-21.3,0.0,
+mix,-22.9,-17.2,-22.9,0.0,

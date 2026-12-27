@@ -30,6 +30,35 @@ ParameterValues ParameterSet::read() const noexcept
     return values;
 }
 
+ParameterValues ParameterSet::snapshotForSave() const noexcept
+{
+    const juce::ScopedLock lock (snapshotLock_);
+    return snapshotDepth_ != 0 ? snapshot_ : read();
+}
+
+void ParameterSet::invalidateSaveSnapshot() noexcept
+{
+    const juce::ScopedLock lock (snapshotLock_);
+    ++snapshotGeneration_;
+    snapshotDepth_ = 0;
+}
+
+std::uint64_t ParameterSet::beginSnapshot()
+{
+    const juce::ScopedLock lock (snapshotLock_);
+    if (snapshotDepth_++ == 0)
+        snapshot_ = read();
+    return snapshotGeneration_;
+}
+
+void ParameterSet::endSnapshot (std::uint64_t generation) noexcept
+{
+    const juce::ScopedLock lock (snapshotLock_);
+    if (generation != snapshotGeneration_ || snapshotDepth_ == 0)
+        return;
+    --snapshotDepth_;
+}
+
 juce::RangedAudioParameter& ParameterSet::parameter (std::size_t i) const noexcept { return *parameters_[i]; }
 
 void ParameterSet::store (std::size_t i, double value)
@@ -127,12 +156,18 @@ void ParameterSet::set (std::size_t i, double value)
         }
     delta = std::clamp (delta, lowest, highest);
 
+    const SnapshotAction snapshot (*this);
     for (std::size_t band = 0; band < params::kBands; ++band)
     {
         if (! g.member[band])
             continue;
         const auto member = g.index[band];
         store (member, g.start[band] + delta);
+        if (! snapshot.isCurrent())
+        {
+            g.abandoned = true;
+            return;
+        }
         g.written[band] = get (member);
         written_[member] = true;
     }

@@ -4,24 +4,36 @@ Rédigé le 27 décembre 2026 par Claude Code, à l’intention de Codex.
 
 ## Où reprendre
 
-**La recette préliminaire en hôte est concluante** (Ableton Live, puis Reaper en CLAP, AU et VST3). R9 est profilée. Prochaine tâche : vérifier en hôte à 192 kHz (voir R9 plus bas), puis les points non essayés de la [recette](RECETTE.md). La CI distante demande l’accord du propriétaire pour publier le dépôt. C09 peut être préparé quand le propriétaire le décide.
+**La recette préliminaire en hôte est concluante** (Ableton Live, puis Reaper en CLAP, AU et VST3). R9 est profilée. Prochaine tâche : vérifier en hôte à 192 kHz (voir R9 plus bas), puis les points non essayés de la [recette](RECETTE.md). C09 est lancé. Les essais humains et la qualification multiplateforme restent à compléter.
+
+## C09 — campagne en cours
+
+Les six presets sont intégrés. Les nouveaux réglages utilisent une compensation de sortie fixe, ajustée sur les références synthétiques. Le lecteur autonome est généré dans `build/factory/Contort-AB.html`. Voir la [recette](RECETTE.md) pour le régénérer et la [matrice R1–R12](MATRICE.md) pour les résultats. CTest passe sur macOS et Linux ARM64, 9/9 sur chaque plateforme. Les validateurs macOS et la découverte VST3/CLAP Linux réussissent. Les essais formels R9, R10, R11 et R12 restent à compléter, ainsi que Windows et les validateurs Linux.
+
+## Revue Codex après Claude
+
+- C07. Le rappel d’une session depuis un callback hôte interrompt désormais l’ancienne restauration de l’Auto Gain et la suite d’une écriture Link. Pendant une écriture groupée ou un rappel de preset, la sauvegarde lit les paramètres précédant cette opération. La synchronisation reste hors du traitement audio. Un caractère nul suivi de données invalide le chargement.
+- C08. Le statut Duck est un libellé accessible et la description de la courbe inclut Character. Tests ciblés sur les composants JUCE. VoiceOver et le parcours clavier complet restent à essayer.
+- R9. Test de saturation de la file d’analyse pendant dix secondes audio, sans lecteur, suivi de la reprise. Mesure CPU à fréquence réelle et échéances absolues dans le simulateur. Le [rapport révisé](measurements/profil-r9.md) distingue ce banc du rendu de l’AU installé. Le test en station reste nécessaire.
+
+Validation locale après revue sur M4, Release universel installé et signatures vérifiées. CTest 9/9, dont 28 cas plugin et 48 491 assertions. Auval et pluginval niveaux 5 et 10 réussis pour les formats concernés. Clap-validator compte 32 succès, 0 échec, 1 avertissement et 11 tests ignorés. Sur l’AU hors ligne, latence déclarée stable à 84 échantillons, trois dépassements sur 360 000 blocs à 192 kHz / 32 et aucun sur les cinq autres configurations.
 
 ## Git
 
-Le dossier n’était pas un dépôt. `git init` a été fait. `main` contient le travail de Codex tel que reçu (`f6b81af`). Le travail de cette session est sur la branche `c07-host`, **non fusionnée dans `main`** : repartir de `c07-host`. Aucun dépôt distant, rien n’a été publié. Confine n’a pas été modifié.
+Repartir de `main` sur [sybianca/contort](https://github.com/sybianca/contort). L’historique inclut C01–C06 (`f6b81af`) puis les travaux de `c07-host` jusqu’à C09. Confine reste indépendant.
 
 ## État des lots
 
 | Lot | État |
 |---|---|
-| C01 | Local validé. CI distante jamais exécutée. |
+| C01 | Local validé. Voir [GitHub Actions](https://github.com/sybianca/contort/actions) pour la CI. |
 | C02, C03 | Faits, tests relancés. |
 | C04 | Fait. **R9 ouverte.** |
 | C05 | Fait. Écoute humaine R11 à faire. |
 | C06 | Fait. Ducking confirmé dans Live par le propriétaire. |
 | C07 | Fait et validé en local (tests, auval, pluginval, clap-validator). Latence et réouverture confirmées dans Live. Reste de R10 à couvrir. |
 | C08 | Éditeur intégré, jugé fonctionnel en hôte. Clavier et lecteur d’écran à vérifier. |
-| C09 | Non commencé. |
+| C09 | En cours. Six presets, lecteur A/B et mesures Auto Gain disponibles. Voir la [matrice R1–R12](MATRICE.md). |
 
 ## Constat à la reprise
 
@@ -32,7 +44,7 @@ Avant toute modification : compilation Release sans avertissement, 7/7 suites CT
 - Sous-modules JUCE et CLAP, plugin `plugin/`, éditeur `ui/`, tests `tests/plugin/`, `tests/check_spdx.cmake`.
 - `engine/ParamTable.h` : table unique des 39 paramètres.
 - `engine/` modifié : `Post::reset()` et `Band::reset()`, `Engine::reset()` sans allocation, prises d’analyse (`afterInput`, `band`, `tapInput`, `tapOutput`), Auto Gain ignore les cases d’historique au-delà du compteur, indices en `std::size_t` pour `-Wconversion`. Aucun changement voulu du rendu.
-- `tools/Profile.cpp` (cible `contort-profile`) : mesures du profil R9. Non compilé sous Windows ni Linux.
+- `tools/Profile.cpp` (cible `contort-profile`) : mesures du profil R9. Non compilé sous Windows.
 - `cmake/`, `CMakePresets.json`, `scripts/validate-macos.sh`, workflow CI réécrit, `THIRD_PARTY.md`, ADR, recette.
 
 Décisions et écarts : [ADR 0001](adr/0001-integration-hote.md) (hôte), [ADR 0002](adr/0002-editeur-studio.md) (éditeur). Dépendances et révisions : [THIRD_PARTY](../THIRD_PARTY.md). IBM Plex Sans (TTF) copiée de Confine.
@@ -51,7 +63,7 @@ scripts/validate-macos.sh
 
 La compilation installe et signe localement les trois formats.
 
-## Résultats
+## Résultats de la session Claude
 
 macOS arm64 (Apple M4), Apple Clang 21, build universel Release, 27 décembre 2026, après la dernière modification du plugin. `contort-profile` a été ajouté ensuite : CTest 9/9 en build `dev`, bundles Release non reconstruits.
 
@@ -88,7 +100,7 @@ Nouvelle campagne [engine-c07.csv](measurements/engine-c07.csv), même protocole
 
 `tools/check_cpu.py` échoue sur deux cas : départ ×2 à 192 kHz, blocs de 32 (maximum mural 100,15 %) et de 128 (580,36 %). La baisse des dépassements muraux ne prouve aucun gain : les conditions de machine diffèrent. La hausse des dépassements CPU n’est pas expliquée non plus.
 
-**Profil réalisé** : [profil-r9](measurements/profil-r9.md). Au premier plan le pire bloc est à 43 %. La vitesse du cœur choisi par macOS pèse bien plus que le code (facteur 5). Une émulation temps réel dépasse à 192 kHz / 128 et 512 : à vérifier en hôte avant d’optimiser. Le SIMD des demi-bandes ne donnerait qu’environ 8 à 12 %.
+**Profil révisé** dans [profil-r9](measurements/profil-r9.md). Les 43 % initialement annoncés étaient une médiane de maxima. Le test cadencé reproduit des retards à 192 kHz par blocs de 128 et 512. La cause reste à établir en hôte.
 
 Ne pas relâcher les seuils. Conserver les campagnes existantes et nommer les nouvelles à part.
 
@@ -99,7 +111,7 @@ Ne pas relâcher les seuils. Conserver les campagnes existantes et nommer les no
 - Fréquences hors 44,1–192 kHz : filtres décalés.
 - Source Sidechain sans bus connecté : l’éditeur l’indique, sans repli sur le détecteur interne.
 - clap-validator signale qu’un état aléatoire est « chargé » : JUCE ne permet pas de retourner un échec. L’état reste inchangé (test). Confine a le même avertissement.
-- Chemins de presets Windows et Linux jamais compilés.
+- Chemin de presets Windows non compilé. Sur Linux, la recette des dossiers utilisateur reste à réaliser en hôte.
 - `SnapshotTests.cpp` est masqué (`[.]`) et ne compare rien : il produit des images à regarder.
 
 ## Vérifications manuelles restantes

@@ -1,6 +1,6 @@
 # Contort — Multiband Distortion
 
-Moteur stéréo C++20 sous [AGPL-3.0-only](LICENSE), autonome et testable hors hôte. Le plugin se construit en VST3, AUv2 et CLAP, avec l’éditeur Studio. La validation en station de travail reste à faire. Reprise du développement : [HANDOFF](docs/HANDOFF.md).
+Moteur stéréo C++20 sous [AGPL-3.0-only](LICENSE), autonome et testable hors hôte. Le plugin se construit en VST3, AUv2 et CLAP, avec l’éditeur Studio. La [matrice de recette](docs/MATRICE.md) distingue les résultats automatisés et les essais en station restants. Reprise du développement : [HANDOFF](docs/HANDOFF.md).
 
 ## Plugin
 
@@ -14,7 +14,11 @@ ctest --preset macos-release
 scripts/validate-macos.sh
 ```
 
-Sur macOS la compilation installe les trois formats dans `~/Library/Audio/Plug-Ins/` avec une signature locale. `-DCONTORT_INSTALL_PLUGINS=OFF` l’évite. Presets `linux-release` et `windows-release` pour les autres systèmes, jamais exécutés à ce jour. [Recette manuelle](docs/RECETTE.md).
+Sur macOS la compilation installe les trois formats dans `~/Library/Audio/Plug-Ins/` avec une signature locale. `-DCONTORT_INSTALL_PLUGINS=OFF` l’évite. Configurations CMake `linux-release` et `windows-release` pour les autres systèmes. [Recette manuelle](docs/RECETTE.md).
+
+## Presets et écoute
+
+Le menu Factory contient Init, Under the Kick (sidechain externe), Vocal Presence, Drum Punch, Bus Glue et Mix Polish. Les quatre derniers utilisent une compensation de niveau fixe. La [recette C09](docs/RECETTE.md#c09--presets-et-écoutes) explique comment générer le lecteur A/B autonome, reproduire les mesures et préparer le test aveugle R11.
 
 ## Construire et vérifier le moteur seul
 
