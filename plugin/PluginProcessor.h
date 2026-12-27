@@ -59,7 +59,8 @@ public:
 private:
     void process (juce::AudioBuffer<float>&, bool hostBypassed) noexcept;
     contort::Settings currentSettings() const noexcept;
-    contort::SessionParts sessionParts() noexcept { return { parameters, compare, presets, view }; }
+    void takeUpAutoGain() noexcept;
+    contort::SessionParts sessionParts() noexcept { return { parameters, compare, presets, view, autoGain }; }
 
     juce::AudioProcessorValueTreeState apvts;
     std::array<std::atomic<float>*, contort::kNumParams> values {}; // same order as params::kAll
@@ -73,6 +74,7 @@ private:
     contort::PresetStore presetStore;
     contort::PresetSession presets { presetStore, parameters };
     contort::ViewState view;
+    contort::AutoGainMemory autoGain;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ContortProcessor)
 };

@@ -22,12 +22,21 @@ struct ViewState
     std::atomic<int> scalePercent { 0 };     // 0: the session holds no window size
 };
 
+// The Auto Gain correction of the three bands, so that a reopened project does not start at 0 dB.
+// The processing thread publishes `current`; a load leaves `restored` for it to take up.
+struct AutoGainMemory
+{
+    std::array<std::atomic<float>, params::kBands> current {}, restored {};
+    std::atomic<bool> pending { false };
+};
+
 struct SessionParts
 {
     ParameterSet& parameters;
     CompareSlots& compare;
     PresetSession& presets;
     ViewState& view;
+    AutoGainMemory& autoGain;
 };
 
 namespace session

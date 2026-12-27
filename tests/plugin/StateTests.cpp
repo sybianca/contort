@@ -62,7 +62,8 @@ struct Rig
     {
         compare.onSwitched = [this] (int slot) { presets.showSlot (slot); };
     }
-    SessionParts parts() { return { parameters, compare, presets, view }; }
+    AutoGainMemory autoGain;
+    SessionParts parts() { return { parameters, compare, presets, view, autoGain }; }
     // As host automation would: no gesture.
     void automate (std::size_t i, double value)
     {

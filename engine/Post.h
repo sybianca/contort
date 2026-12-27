@@ -88,6 +88,8 @@ public:
     }
 
     double correctionDb() const noexcept { return correctionDb_; }
+    // Resumes from a correction measured earlier, held until the window is full.
+    void restoreCorrection(double db) noexcept { correctionDb_ = finiteClamp(db, -12.0, 12.0, 0.0); }
 
 private:
     static constexpr double pi = 3.1415926535897932384626433832795;

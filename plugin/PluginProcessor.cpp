@@ -46,10 +46,18 @@ contort::Settings ContortProcessor::currentSettings() const noexcept
 void ContortProcessor::prepareToPlay (double sampleRate, int)
 {
     engine.prepare (sampleRate, currentSettings());
+    takeUpAutoGain();
     meters.sampleRate.store (sampleRate);
     meters.reductionDb.store (0.0f);
     prepared = true;
     setLatencySamples (static_cast<int> (contort::kLatency));
+}
+
+void ContortProcessor::takeUpAutoGain() noexcept
+{
+    if (autoGain.pending.exchange (false))
+        for (std::size_t band = 0; band < contort::params::kBands; ++band)
+            engine.restoreCorrection (band, static_cast<double> (autoGain.restored[band].load()));
 }
 
 void ContortProcessor::reset()
@@ -93,6 +101,7 @@ void ContortProcessor::process (juce::AudioBuffer<float>& buffer, bool hostBypas
     auto settings = currentSettings();
     settings.mix.globalBypass = settings.mix.globalBypass || hostBypassed;
     engine.set (settings);
+    takeUpAutoGain();
 
     float* left = buffer.getWritePointer (0);
     float* right = buffer.getWritePointer (1);
@@ -122,6 +131,9 @@ void ContortProcessor::process (juce::AudioBuffer<float>& buffer, bool hostBypas
     // The editor takes it back to 0. A reading lost between the two is replaced by the next block.
     if (const auto reduction = static_cast<float> (deepest); reduction > meters.reductionDb.load (std::memory_order_relaxed))
         meters.reductionDb.store (reduction, std::memory_order_relaxed);
+    if (! autoGain.pending.load()) // a load in progress must not be overwritten
+        for (std::size_t b = 0; b < contort::params::kBands; ++b)
+            autoGain.current[b].store (static_cast<float> (engine.correctionDb (b)), std::memory_order_relaxed);
     meters.duckStatus.store (static_cast<int> (engine.status()), std::memory_order_relaxed);
     for (std::size_t b = 0; b < contort::params::kBands; ++b)
     {

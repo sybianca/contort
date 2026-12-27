@@ -108,5 +108,6 @@ public:
     double tapOutput() const noexcept { return tapOut_; }
     int factor() const noexcept { return current_.factor; }
     double correctionDb() const noexcept { return post_.correctionDb(); }
+    void restoreCorrection(double db) noexcept { post_.restoreCorrection(db); }
 };
 }

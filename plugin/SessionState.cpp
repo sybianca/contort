@@ -2,7 +2,8 @@
 // {"product", "schema", "kind": "session", "active": "a"|"b", "bypass": bool,
 //  "slots": {"a": {id: value}, "b": {...}}, "links": [bool, bool, bool], "mixLocked": bool,
 //  "presets": {"a": {"name": "...", "values": {...}}, "b": {}},
-//  "view": {"selectedBand": 0, "spectrum": true, "scalePercent": 0}}
+//  "view": {"selectedBand": 0, "spectrum": true, "scalePercent": 0},
+//  "autoGainDb": [low, mid, high]}
 // An absent property is its default; a property of the wrong type rejects the whole document.
 #include "SessionState.h"
 
@@ -29,6 +30,7 @@ struct Session
     int selectedBand = 0;
     bool spectrum = true;
     int scalePercent = 0;
+    std::array<float, params::kBands> autoGainDb {};
 };
 
 // The readers leave `out` alone when the property is absent and say false when it has the wrong type.
@@ -144,6 +146,21 @@ std::optional<Session> read (const juce::String& text)
             session.links[static_cast<std::size_t> (i)] = static_cast<bool> (array->getReference (i));
         }
     }
+    if (document->getDynamicObject()->hasProperty ("autoGainDb"))
+    {
+        const auto gains = (*document)["autoGainDb"];
+        const auto* array = gains.getArray();
+        if (array == nullptr || array->size() > static_cast<int> (params::kBands))
+            return std::nullopt;
+        for (int i = 0; i < array->size(); ++i)
+        {
+            const auto& value = array->getReference (i);
+            if (! (value.isInt() || value.isInt64() || value.isDouble()) || ! std::isfinite (static_cast<double> (value)))
+                return std::nullopt;
+            session.autoGainDb[static_cast<std::size_t> (i)] =
+                static_cast<float> (std::clamp (static_cast<double> (value), -12.0, 12.0));
+        }
+    }
     return session;
 }
 } // namespace
@@ -180,7 +197,12 @@ juce::String save (const SessionParts& parts)
     for (std::size_t band = 0; band < params::kBands; ++band)
         links.add (parts.parameters.isLinked (band));
 
+    juce::Array<juce::var> gains;
+    for (const auto& gain : parts.autoGain.current)
+        gains.add (static_cast<double> (gain.load()));
+
     const auto document = json::makeDocument (kKind);
+    document->setProperty ("autoGainDb", gains);
     document->setProperty ("active", kSlotIds[active]);
     document->setProperty ("bypass", compare.slots[active].value_or (params::defaults())[params::bypass] >= 0.5);
     document->setProperty ("slots", juce::var (slots.get()));
@@ -204,6 +226,12 @@ bool load (const SessionParts& parts, const juce::String& text)
     parts.view.scalePercent.store (session->scalePercent <= 0 ? 0 : std::clamp (session->scalePercent, kMinScale, kMaxScale));
     parts.presets.restore (session->presets, session->compare.active == CompareSlots::Slot::b ? 1 : 0);
     parts.compare.restore (session->compare); // last: it writes the parameters
+    for (std::size_t band = 0; band < params::kBands; ++band)
+    {
+        parts.autoGain.restored[band].store (session->autoGainDb[band]);
+        parts.autoGain.current[band].store (session->autoGainDb[band]);
+    }
+    parts.autoGain.pending.store (true);
     return true;
 }
 

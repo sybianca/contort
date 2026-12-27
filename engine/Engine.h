@@ -79,6 +79,8 @@ public:
     DuckStatus status() const noexcept { return detector_.status(); }
     double reductionDb() const noexcept { return mixer_.reductionDb(); }
     double correctionDb(std::size_t band) const noexcept { return bands_[band].correctionDb(); }
+    // After prepare(), on the processing thread.
+    void restoreCorrection(std::size_t band,double db) noexcept { bands_[band].restoreCorrection(db); }
     // Last frame after Input gain, for the analyser.
     Stereo afterInput() const noexcept { return inputTap_; }
     const Band& band(std::size_t index) const noexcept { return bands_[index]; }

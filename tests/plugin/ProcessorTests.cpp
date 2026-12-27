@@ -449,6 +449,24 @@ TEST_CASE ("reactivating the plug-in keeps the Auto Gain correction", "[plugin][
     CHECK (second() == Catch::Approx (settled).margin (0.5));
     p.reset();
     CHECK (second() == Catch::Approx (settled).margin (0.5));
+    // A reopened project: the host gives the saved state to a new instance, then prepares it, or the
+    // other way round.
+    juce::MemoryBlock state;
+    p.getStateInformation (state);
+    for (const bool preparedFirst : { false, true })
+    {
+        CAPTURE (preparedFirst);
+        ContortProcessor reopened (temp.dir);
+        if (preparedFirst)
+            reopened.prepareToPlay (48000.0, 512);
+        reopened.setStateInformation (state.getData(), static_cast<int> (state.getSize()));
+        if (! preparedFirst)
+            reopened.prepareToPlay (48000.0, 512);
+        auto s = input;
+        render (reopened, s, 512);
+        CHECK (level (s) == Catch::Approx (settled).margin (0.5));
+    }
+
     // A change of sample rate keeps it too.
     p.prepareToPlay (96000.0, 512);
     CHECK (second() == Catch::Approx (settled).margin (1.0));
