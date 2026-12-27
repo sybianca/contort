@@ -108,6 +108,6 @@ Ne pas relâcher les seuils. Conserver les campagnes existantes et nommer les no
 
 ## Vérifications manuelles restantes
 
-**Retour du propriétaire (hôte Ableton Live) :** essais préliminaires concluants après la correction des boutons. Interface fonctionnelle, effet audible, ducking et Auto Gain fonctionnent. Valeurs affichées limitées ensuite à 2 décimales. Le null-test à Global Mix 0 n’annulait pas : c’est attendu (séparateur passe-tout), la recette était fausse. À refaire avec le Bypass de Contort. Format, fréquence et taille de bloc non rapportés.
+**Retour du propriétaire (hôte Ableton Live) :** essais préliminaires concluants après la correction des boutons. Interface fonctionnelle, effet audible, ducking et Auto Gain fonctionnent. Valeurs affichées limitées ensuite à 2 décimales. Le null-test à Global Mix 0 n’annulait pas : c’est attendu (séparateur passe-tout), la recette était fausse. Refait avec le Bypass de Contort : **silence**, la compensation de latence dans Live est confirmée (qualité non précisée). Format, fréquence et taille de bloc non rapportés.
 
 Avant cela, boutons presque impossibles à manipuler (glissement seulement horizontal). Corrigé et couvert par `tests/plugin/KnobTests.cpp`, confirmation en hôte attendue. Le reste de la recette n’a pas été rapporté. Pas essayés : double-clic, molette, ordre de tabulation, lecteur d’écran, dialogues de sauvegarde et de suppression de preset, écoute, Intel réel (le binaire x86_64 est construit, non exécuté). Voir [RECETTE](RECETTE.md).
