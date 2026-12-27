@@ -1,0 +1,327 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contort — écoute comparative</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "IBM Plex Sans", "Avenir Next", Avenir, sans-serif;
+      background: #151719;
+      color: #ecedea;
+      font-synthesis: none;
+      --panel: #2a2d2f;
+      --surface: #202325;
+      --line: #454b4e;
+      --muted: #a7adaf;
+      --accent: #93cbea;
+      --orange: #f5a06a;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; padding: 28px 16px; }
+    main { max-width: 760px; margin: 0 auto; overflow: hidden; background: var(--panel); border: 1px solid #383d40; border-radius: 8px; box-shadow: 0 16px 48px #0005; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 19px 24px; border-bottom: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 11px; letter-spacing: .14em; font-size: 13px; font-weight: 700; }
+    .mark { width: 25px; height: 25px; display: grid; place-items: center; border: 1px solid var(--accent); border-radius: 50%; color: var(--accent); font-size: 14px; letter-spacing: 0; }
+    .eyebrow { color: var(--muted); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+    section { padding: 27px 28px 30px; }
+    h1 { margin: 0 0 9px; font-size: clamp(22px, 4vw, 29px); font-weight: 500; letter-spacing: -.025em; }
+    p { margin: 0; color: var(--muted); line-height: 1.55; }
+    .intro { max-width: 620px; margin-bottom: 25px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+    label { color: var(--muted); font-size: 13px; }
+    select, button { color: inherit; background: #222527; border: 1px solid #50565a; border-radius: 5px; font: inherit; }
+    select { min-width: 190px; padding: 9px 11px; }
+    button { cursor: pointer; transition: background .12s, border-color .12s, transform .12s; }
+    button:hover:not(:disabled) { border-color: #d7dddf; background: #303638; }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    button:disabled { cursor: default; opacity: .44; }
+    .listen-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 16px 0; }
+    .listen-button { min-height: 52px; padding: 10px 13px; text-align: left; }
+    .listen-button span { display: block; color: var(--muted); margin-top: 3px; font-size: 11px; }
+    .listen-button.heard { border-color: #6f9b83; }
+    .listen-button.heard::after { content: " ✓"; color: #a8d7b6; }
+    .progress { height: 4px; background: #17191a; border-radius: 5px; overflow: hidden; }
+    .progress > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+    .progress-copy { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin: 9px 0 20px; }
+    .volume { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
+    input[type="range"] { accent-color: var(--accent); width: 105px; }
+    .primary { min-height: 44px; padding: 10px 18px; background: var(--accent); color: #171b1d; border-color: var(--accent); font-weight: 650; }
+    .primary:hover:not(:disabled) { background: #b4e0f6; color: #171b1d; }
+    .start-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 22px; }
+    .small-note { max-width: 400px; font-size: 12px; }
+    .trial-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 17px; }
+    .counter { color: var(--accent); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+    .stimulus { margin: 22px 0 7px; color: var(--orange); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+    .listen-large { display: inline-flex; align-items: center; gap: 10px; min-height: 47px; margin: 17px 0 24px; padding: 10px 15px; }
+    .play-icon { color: var(--accent); font-size: 17px; }
+    .answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .answer { min-height: 50px; padding: 11px 14px; text-align: left; }
+    .answer.correct { border-color: #87c99c; background: #284033; }
+    .answer.wrong { border-color: #df896c; background: #482d29; }
+    .feedback { min-height: 25px; margin: 15px 0 0; color: var(--muted); }
+    .feedback strong { color: var(--accent); }
+    .trial-footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 22px; }
+    .result { padding: 18px; margin: 22px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+    .score { margin: 0 0 5px; font-size: 42px; letter-spacing: -.04em; }
+    .pass { color: #a8d7b6; }
+    .fail { color: var(--orange); }
+    [hidden] { display: none !important; }
+    @media (max-width: 520px) {
+      body { padding: 0; }
+      main { min-height: 100vh; border-radius: 0; }
+      header { padding: 16px 18px; }
+      section { padding: 23px 18px 28px; }
+      .listen-grid, .answers { grid-template-columns: 1fr; }
+      .start-row, .trial-footer { align-items: stretch; flex-direction: column; }
+      .primary { width: 100%; }
+      .small-note { max-width: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand"><span class="mark">C</span><span>CONFINE&nbsp; / &nbsp;CONTORT</span></div>
+      <div class="eyebrow">Écoute comparative</div>
+    </header>
+
+    <section id="familiarity">
+      <div class="eyebrow">Préparation</div>
+      <h1>Familiarisation</h1>
+      <p class="intro">Écoutez les quatre rendus de chaque source pour vous familiariser avec les caractères. Les essais suivants présentent les mêmes sources dans un ordre aléatoire, sans indiquer le moteur avant votre réponse.</p>
+      <div class="row">
+        <label for="familiar-stimulus">Source à écouter</label>
+        <select id="familiar-stimulus">
+          <option value="bass">Basse synthétique</option>
+          <option value="voice">Voix synthétique</option>
+          <option value="drums">Batterie synthétique</option>
+          <option value="bus">Bus synthétique</option>
+          <option value="mix">Mix synthétique</option>
+        </select>
+      </div>
+      <div id="familiar-buttons" class="listen-grid" aria-label="Rendus de familiarisation"></div>
+      <div class="progress" aria-hidden="true"><i id="familiar-progress"></i></div>
+      <div class="progress-copy"><span id="familiar-count">0 sur 20 rendus écoutés</span><span>Volume initial de 25&nbsp;%</span></div>
+      <div class="start-row">
+        <p class="small-note">Gardez un volume confortable. L’écoute se lance uniquement après un clic.</p>
+        <button id="start" class="primary" disabled>Commencer les 20 essais</button>
+      </div>
+    </section>
+
+    <section id="blind-test" hidden>
+      <div class="trial-top">
+        <span class="counter" id="trial-counter">Essai 1 sur 20</span>
+        <label class="volume" for="volume">Volume <input id="volume" type="range" min="5" max="60" value="25"><span id="volume-value">25&nbsp;%</span></label>
+      </div>
+      <div class="progress" aria-hidden="true"><i id="trial-progress"></i></div>
+      <div id="stimulus-name" class="stimulus"></div>
+      <h1>Quel caractère entendez-vous&nbsp;?</h1>
+      <p>Vous pouvez réécouter l’extrait avant de répondre.</p>
+      <button id="play-trial" class="listen-large"><span class="play-icon">▶</span><span>Écouter l’extrait</span></button>
+      <div id="answers" class="answers" role="group" aria-label="Choisir le caractère entendu"></div>
+      <p id="feedback" class="feedback" aria-live="polite"></p>
+      <div class="trial-footer">
+        <p class="small-note">La réponse et le résultat apparaissent après votre choix.</p>
+        <button id="next" class="primary" hidden>Essai suivant</button>
+      </div>
+    </section>
+
+    <section id="final" hidden>
+      <div class="eyebrow">Résultat</div>
+      <h1>Écoute terminée</h1>
+      <div class="result">
+        <p id="score" class="score"></p>
+        <p id="threshold"></p>
+      </div>
+      <p class="intro">Le seuil de recette R11 est fixé à 15 bonnes réponses sur 20.</p>
+      <button id="restart" class="primary">Recommencer le test</button>
+    </section>
+    <audio id="player" preload="none"></audio>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+      const types = ["Saturation", "Overdrive", "Distortion", "Fuzz"];
+      const stimuli = [
+        ["bass", "Basse synthétique"],
+        ["voice", "Voix synthétique"],
+        ["drums", "Batterie synthétique"],
+        ["bus", "Bus synthétique"],
+        ["mix", "Mix synthétique"]
+      ];
+
+      const player = document.getElementById("player");
+      const familiarity = document.getElementById("familiarity");
+      const blindTest = document.getElementById("blind-test");
+      const finalPanel = document.getElementById("final");
+      const familiarStimulus = document.getElementById("familiar-stimulus");
+      const familiarButtons = document.getElementById("familiar-buttons");
+      const heard = new Set();
+      let deck = [];
+      let trialIndex = 0;
+      let score = 0;
+      let answered = false;
+
+      player.volume = 0.25;
+
+      function stopPlayback() {
+        player.pause();
+        player.currentTime = 0;
+      }
+
+      function audioPath(stimulus, type) {
+        return `${stimulus}/${type}_trimmed.wav`;
+      }
+
+      function play(stimulus, type, onSuccess) {
+        stopPlayback();
+        player.src = audioPath(stimulus, type);
+        player.load();
+        player.play().then(() => {
+          if (onSuccess) onSuccess();
+        }).catch(error => {
+          if (error.name === "AbortError") return;
+          const message = document.getElementById(familiarity.hidden ? "feedback" : "familiar-count");
+          message.textContent = "Lecture impossible. Vérifiez le dossier des rendus.";
+        });
+      }
+
+      function updateFamiliarity() {
+        const stimulus = familiarStimulus.value;
+        familiarButtons.replaceChildren();
+        for (const type of types) {
+          const key = `${stimulus}/${type}`;
+          const button = document.createElement("button");
+          button.className = `listen-button${heard.has(key) ? " heard" : ""}`;
+          button.type = "button";
+          button.innerHTML = `${type}<span>Écouter ce rendu</span>`;
+          button.addEventListener("click", () => play(stimulus, type, () => {
+            heard.add(key);
+            updateFamiliarityProgress();
+            button.classList.add("heard");
+          }));
+          familiarButtons.append(button);
+        }
+      }
+
+      function updateFamiliarityProgress() {
+        const count = heard.size;
+        document.getElementById("familiar-count").textContent = `${count} sur 20 rendus écoutés`;
+        document.getElementById("familiar-progress").style.width = `${count * 5}%`;
+        document.getElementById("start").disabled = false;
+      }
+
+      function shuffle(values) {
+        for (let i = values.length - 1; i > 0; --i) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [values[i], values[j]] = [values[j], values[i]];
+        }
+        return values;
+      }
+
+      function newDeck() {
+        deck = [];
+        for (const [stimulus] of stimuli) {
+          for (const type of types) deck.push({stimulus, type});
+        }
+        shuffle(deck);
+        trialIndex = 0;
+        score = 0;
+        showTrial();
+      }
+
+      function showTrial() {
+        stopPlayback();
+        answered = false;
+        const item = deck[trialIndex];
+        document.getElementById("trial-counter").textContent = `Essai ${trialIndex + 1} sur 20`;
+        document.getElementById("trial-progress").style.width = `${trialIndex * 5}%`;
+        document.getElementById("stimulus-name").textContent = stimuli.find(([id]) => id === item.stimulus)[1];
+        document.getElementById("feedback").textContent = "";
+        document.getElementById("next").hidden = true;
+        const playButton = document.getElementById("play-trial");
+        playButton.disabled = false;
+        playButton.onclick = () => play(item.stimulus, item.type, () => {
+          if (!answered && deck[trialIndex] === item)
+            for (const button of answers.children) button.disabled = false;
+        });
+
+        const answers = document.getElementById("answers");
+        answers.replaceChildren();
+        for (const type of types) {
+          const button = document.createElement("button");
+          button.className = "answer";
+          button.disabled = true;
+          button.type = "button";
+          button.textContent = type;
+          button.addEventListener("click", () => answer(type, button));
+          answers.append(button);
+        }
+      }
+
+      function answer(type, selectedButton) {
+        if (answered) return;
+        answered = true;
+        document.getElementById("play-trial").disabled = true;
+        stopPlayback();
+        const correctType = deck[trialIndex].type;
+        const correct = type === correctType;
+        if (correct) score += 1;
+        for (const button of document.querySelectorAll(".answer")) {
+          button.disabled = true;
+          if (button.textContent === correctType) button.classList.add("correct");
+        }
+        if (!correct) selectedButton.classList.add("wrong");
+        document.getElementById("feedback").innerHTML = correct
+          ? `Correct — le rendu était <strong>${correctType}</strong>.`
+          : `Le rendu était <strong>${correctType}</strong>.`;
+        const next = document.getElementById("next");
+        next.textContent = trialIndex === 19 ? "Voir le résultat" : "Essai suivant";
+        next.hidden = false;
+      }
+
+      document.getElementById("volume").addEventListener("input", event => {
+        const value = Number(event.target.value);
+        player.volume = value / 100;
+        document.getElementById("volume-value").textContent = `${value}\u00a0%`;
+      });
+
+      familiarStimulus.addEventListener("change", updateFamiliarity);
+      document.getElementById("start").addEventListener("click", () => {
+        familiarity.hidden = true;
+        finalPanel.hidden = true;
+        blindTest.hidden = false;
+        newDeck();
+      });
+      document.getElementById("next").addEventListener("click", () => {
+        if (trialIndex === 19) {
+          stopPlayback();
+          blindTest.hidden = true;
+          finalPanel.hidden = false;
+          document.getElementById("score").textContent = `${score} / 20`;
+          const threshold = document.getElementById("threshold");
+          const passed = score >= 15;
+          threshold.className = passed ? "pass" : "fail";
+          threshold.textContent = passed ? "Seuil R11 atteint · 15/20 ou plus" : "Seuil R11 non atteint · objectif de 15/20";
+        } else {
+          trialIndex += 1;
+          showTrial();
+        }
+      });
+      document.getElementById("restart").addEventListener("click", () => {
+        finalPanel.hidden = true;
+        blindTest.hidden = false;
+        newDeck();
+      });
+
+      updateFamiliarity();
+      updateFamiliarityProgress();
+    })();
+  </script>
+</body>
+</html>
