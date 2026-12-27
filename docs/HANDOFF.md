@@ -60,7 +60,7 @@ macOS arm64 (Apple M4), Apple Clang 21, build universel Release, 27 décembre 20
 | Architectures et signature | x86_64 + arm64, signature ad hoc vérifiée |
 | CTest | 9/9 |
 | `contort-tests` (moteur) | 49 cas, 129 914 assertions |
-| `contort-plugin-tests` | 21 cas, 48 367 assertions, plus la capture masquée |
+| `contort-plugin-tests` | 22 cas, 48 374 assertions, plus la capture masquée |
 | `auval -v aufx Cntr Cnfp` | SUCCEEDED |
 | pluginval 5 et 10, VST3 et AU | 4/4 réussis |
 | clap-validator 0.4.1 | 44 tests : 32 réussis, 0 échec, 1 avertissement, 11 ignorés |
@@ -109,5 +109,7 @@ Ne pas relâcher les seuils. Conserver les campagnes existantes et nommer les no
 ## Vérifications manuelles restantes
 
 **Retour du propriétaire (hôte Ableton Live) :** essais préliminaires concluants après la correction des boutons. Interface fonctionnelle, effet audible, ducking et Auto Gain fonctionnent. Valeurs affichées limitées ensuite à 2 décimales. Le null-test à Global Mix 0 n’annulait pas : c’est attendu (séparateur passe-tout), la recette était fausse. Refait avec le Bypass de Contort : **silence**, la compensation de latence dans Live est confirmée (qualité non précisée). Format, fréquence et taille de bloc non rapportés.
+
+**Saut de volume à la réactivation (rapporté en hôte, corrigé) :** la correction Auto Gain repartait à 0 dB, soit +12 dB mesurés à fort Drive. Elle est conservée désormais (test dédié), confirmation en hôte attendue. Limite restante : elle n’est pas enregistrée dans le projet et se reconstruit à la réouverture (3 s puis 2 dB/s). À décider si elle doit entrer dans l’état de session.
 
 Avant cela, boutons presque impossibles à manipuler (glissement seulement horizontal). Corrigé et couvert par `tests/plugin/KnobTests.cpp`, confirmation en hôte attendue. Le reste de la recette n’a pas été rapporté. Pas essayés : double-clic, molette, ordre de tabulation, lecteur d’écran, dialogues de sauvegarde et de suppression de preset, écoute, Intel réel (le binaire x86_64 est construit, non exécuté). Voir [RECETTE](RECETTE.md).

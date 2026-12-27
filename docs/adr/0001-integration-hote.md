@@ -9,6 +9,7 @@ Statut : appliqué le 27 décembre 2026. Précise ou modifie la conception d’A
 3. **Pas de triple tampon d’instantanés**. `processBlock` lit les 39 atomiques de l’APVTS au début du bloc, comme Confine. Un rappel de preset lu à moitié est corrigé au bloc suivant et toutes les valeurs sont lissées. Le triple tampon prévu aurait dupliqué l’APVTS et entré en concurrence avec l’automation.
 4. **Automation** échantillonnée au début du bloc (JUCE ne transmet pas les offsets).
 5. **Reset sans allocation** : `Engine::reset()` ajouté. L’historique Auto Gain n’est plus effacé à la remise à zéro, les cases au-delà du compteur sont ignorées.
+   La correction Auto Gain en dB est conservée par `reset` et `prepareToPlay` : la remettre à zéro faisait revenir le plugin jusqu’à 12 dB trop fort quand l’hôte le réactivait (constaté dans Live). Elle n’est pas enregistrée dans la session : à la réouverture d’un projet elle repart de 0 dB.
 6. **Bus principal stéréo 2→2 uniquement** (SPEC). Aucun mono principal, contrairement à Confine.
 7. **Bypass hôte** : paramètre `bypass` déclaré comme bypass de l’hôte. `processBlockBypassed` passe par le moteur avec bypass forcé, la latence reste 84.
 8. **Queue** déclarée de 1 s (passe-haut 3 Hz sous −120 dB).

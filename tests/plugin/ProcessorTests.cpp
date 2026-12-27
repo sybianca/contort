@@ -415,3 +415,41 @@ TEST_CASE ("a session restores every parameter in a fresh instance", "[plugin][C
     target.getStateInformation (after);
     CHECK (before == after);
 }
+
+TEST_CASE ("reactivating the plug-in keeps the Auto Gain correction", "[plugin][C07]")
+{
+    Temp temp;
+    ContortProcessor p (temp.dir);
+    for (const char* id : { "low.drive", "mid.drive", "high.drive" })
+        set (p, id, 30.0);
+    set (p, "autoGain", 1.0);
+    p.prepareToPlay (48000.0, 512);
+
+    const auto input = noise (2, 48000, 0.25f);
+    const auto level = [&] (const Channels& s)
+    {
+        double sum = 0.0;
+        for (std::size_t n = 24000; n < s[0].size(); ++n)
+            sum += static_cast<double> (s[0][n]) * static_cast<double> (s[0][n]);
+        return 10.0 * std::log10 (sum / static_cast<double> (s[0].size() - 24000));
+    };
+    const auto second = [&]
+    {
+        auto s = input;
+        render (p, s, 512);
+        return level (s);
+    };
+    double settled = 0.0;
+    for (int i = 0; i < 12; ++i)
+        settled = second();
+
+    // What hosts do when the device is switched off and on again.
+    p.releaseResources();
+    p.prepareToPlay (48000.0, 512);
+    CHECK (second() == Catch::Approx (settled).margin (0.5));
+    p.reset();
+    CHECK (second() == Catch::Approx (settled).margin (0.5));
+    // A change of sample rate keeps it too.
+    p.prepareToPlay (96000.0, 512);
+    CHECK (second() == Catch::Approx (settled).margin (1.0));
+}

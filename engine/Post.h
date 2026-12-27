@@ -28,13 +28,16 @@ public:
 
     // Constant time and allocation free: the three seconds of power history are
     // not cleared, entries beyond powerCount_ are ignored until overwritten.
+    // The Auto Gain correction is kept, also across prepare(): a host that switches
+    // the device off and on must not come back up to 12 dB louder. It is held until
+    // the window is full again, then tracks as usual.
     void reset() noexcept {
         for (auto& f : tone_) f.clearState();
         for (auto& ch : dryK_) for (auto& f : ch) f.clearState();
         for (auto& ch : wetK_) for (auto& f : ch) f.clearState();
         dcX_ = {}; dcY_ = {};
         powerIndex_ = powerCount_ = 0;
-        sumDry_ = sumWet_ = correctionDb_ = 0.0;
+        sumDry_ = sumWet_ = 0.0;
         toneCurrent_ = 0.0;
         autoGainMix_ = autoGainTarget_ = 0.0;
         autoGainRampLeft_ = 0;
