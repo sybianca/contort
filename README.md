@@ -38,6 +38,12 @@ python3 tools/check_cpu.py build/engine.csv
 
 L’étude facultative des autres filtres se reproduit avec `python3 tools/filters.py > build/filters.csv` si NumPy et SciPy sont installés. La commande longue traite 36 combinaisons de 60 secondes audio chacune avec changement de qualité et de moteur. Les modes `cpu`, `full` et `alias` conservent le banc statique C04. Le contrôle Python renvoie un code non nul si un seul bloc manque son échéance. Mesurer sur une machine au repos, séparément de la compilation.
 
+## Intégration continue
+
+Les pushs sur main et les pull requests lancent les [contrôles rapides](.github/workflows/ci.yml) sous Linux, sans sous-modules : en-têtes et tous les tests du moteur. `bash tools/quick-check.sh` fait de même en local.
+
+[Portability](.github/workflows/portability.yml) compile le plugin et passe tous les tests sur macOS arm64 et x86_64, Windows et Linux, puis auval sur Mac. Exécution chaque nuit à 02:37 UTC, sur les tags `v*`, ou à la demande pour une plateforme depuis **Actions → Run workflow**.
+
 ## Écouter et rendre
 
 ```sh
